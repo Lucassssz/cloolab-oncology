@@ -450,8 +450,9 @@ async function fetchResults(){
     const up=(x.top_up||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
     const dn=(x.top_down||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
     window._cg={x:x,when:when,up:up,dn:dn};
-    box.innerHTML='<b>Latest CellGemma result — auto-fetched</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+' · Cell line: '+(x.cell_line||'—')+'<br><b>Verdict: '+(x.verdict||'—')+'</b><br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—');
-    const cell=document.getElementById('r-s5'); if(cell) cell.textContent='CellGemma result received '+when+': '+(x.perturbation||'')+' · Cell line: '+(x.cell_line||'—')+' · Verdict: '+(x.verdict||'—')+' — UP: '+(up||'—')+' · DOWN: '+(dn||'—');
+    const lines=d.results.map(en=>{const y=en.result||{};return new Date(en.received*1000).toLocaleString()+' — '+(y.perturbation||'—')+' · '+(y.verdict||'—')});
+    box.innerHTML='<b>Latest CellGemma result — auto-fetched</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+' · Cell line: '+(x.cell_line||'—')+'<br><b>Verdict: '+(x.verdict||'—')+'</b><br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—')+'<br><br><b>ALL RESULTS ('+d.results.length+')</b><br>'+lines.join('<br>');
+    const cell=document.getElementById('r-s5'); if(cell){cell.style.whiteSpace='pre-line';cell.textContent='CellGemma result received '+when+': '+(x.perturbation||'')+' · Cell line: '+(x.cell_line||'—')+' · Verdict: '+(x.verdict||'—')+' — UP: '+(up||'—')+' · DOWN: '+(dn||'—')+'\n\nALL RESULTS ('+d.results.length+'):\n'+lines.join('\n')}
     buildConclusion();
   }catch(err){box.innerHTML='Could not reach /api/results — this works on the Cloud Run site (the GitHub Pages mirror has no server).'}
 }
