@@ -170,6 +170,19 @@ body.easy-on .easyline{display:block}
   <button onclick="incubate()">START PROGRAMME</button>
   <button onclick="fetchResults()">📥 FETCH CELLGEMMA RESULT</button><div id="cg-results" style="margin-top:8px"></div>
   <div id="incout" style="margin-top:9px">Unit idle. Results are reported here and copied to the final report.</div>
+ <div style="margin-top:14px;border-top:1px solid #2a4a55;padding-top:10px">
+  <b>📋 COLAB JOB — UNIVERSAL EXPERIMENTS</b>
+  <p style="margin:4px 0">Set ANY experiment here (any gene, any drugs). The Colab worker notebook reads this job when you press Run all there, runs it, and sends the results back to this page. Nothing to fill in inside Colab.</p>
+  <div id="job-current" style="margin:6px 0">Loading current job…</div>
+  <label>EXPERIMENT TYPE</label><select id="j-type"><option value="drug_screen">Drug screen (a list of drugs)</option><option value="single_drug">Single drug</option><option value="knockdown">Gene knockdown</option></select>
+  <label>WATCH GENE — the gene whose exact change gets read</label><input id="j-watch" value="MSLN">
+  <label>DRUGS — one per line: Name | SMILES | µM &nbsp;(only the name is required — SMILES auto-fills from PubChem, µM defaults to 1.0)</label><textarea id="j-drugs" rows="5" style="width:100%;background:#0d2733;color:#e8f6ff;border:1px solid #2a4a55;border-radius:4px"></textarea>
+  <label>KNOCKDOWN GENE (knockdown mode only)</label><input id="j-kd" value="">
+  <label>CONTROL CELLS (comma list — more cells = stronger average)</label><input id="j-cells" value="0,1,2">
+  <button onclick="sendJob()">💾 SEND JOB TO COLAB WORKER</button>
+  <button onclick="fillMslnScreen()">↺ FILL THE MSLN SCREEN PRESET</button>
+  <div id="job-msg" style="margin-top:6px"></div>
+ </div>
  </div><p class="easyline" id="e5">Easy words: this stage REHEARSES a poke in the computer — a drug or a gene knockout — and predicts how the cell answers, before any real lab work.</p></div>
 </section>
 
@@ -203,12 +216,12 @@ body.easy-on .easyline{display:block}
 
 <div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
-<footer>Complete Edition v1.9.0 — NEW: Stage 4 now also carries tumour mRNA expression (cBioPortal z-scores + Human Protein Atlas cancer pTPM), normal-tissue expression for safety checks, and an honest dependency note (DepMap gates its API); the results inbox persists in Firestore when the project database exists; the page is served no-store so updates can never stick in your browser cache. v1.8.0: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
+<footer>Complete Edition v1.10.0 — NEW: universal Colab jobs — Stage 5 sets any experiment (any gene, any drugs, SMILES auto-filled from PubChem) and the Colab worker notebook fetches and runs it, no form-filling in Colab. v1.9.0: Stage 4 now also carries tumour mRNA expression (cBioPortal z-scores + Human Protein Atlas cancer pTPM), normal-tissue expression for safety checks, and an honest dependency note (DepMap gates its API); the results inbox persists in Firestore when the project database exists; the page is served no-store so updates can never stick in your browser cache. v1.8.0: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
 
 <script>
 let cur=0,ran=false;const R={};
 const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
-function go(n){cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
+function go(n){cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}if(n===4){loadJob()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
 async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
 tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();go(n)});
 function fillLocal(key){
@@ -332,6 +345,56 @@ async function enrich(gene,id){
     if(x4){s4.innerHTML+=('<br><br>'+x4.replace(/\. /g,'.<br>'));const c=document.getElementById('r-s4');if(c)c.textContent+=x4}
     if(d.cohorts&&d.cohorts.length){const ct=fmtCohorts(d.cohorts);s4.innerHTML='<span class="kv">REAL COHORT NUMBERS — cBioPortal mutation frequency for '+gene+'</span><br>'+ct.replace(/ · /g,'<br>')+'<br><br>Note: a gene can drive cancer by overexpression without being mutated — check the expression view in the prepared record.<br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';const c=document.getElementById('r-s4');if(c)c.textContent='cBioPortal mutation frequency for '+gene+' (real counts, fetched live): '+ct+'. A gene can drive cancer by overexpression without mutation.'}
   }catch(e){}
+}
+const MSLN_SCREEN_NAMES=['Panobinostat','Vorinostat','Romidepsin','Decitabine','Entinostat','NVP-BHG712'];
+function fillMslnScreen(){
+  document.getElementById('j-type').value='drug_screen';
+  document.getElementById('j-watch').value='MSLN';
+  document.getElementById('j-drugs').value=MSLN_SCREEN_NAMES.map(n=>n+' | | 1.0').join('\n');
+  document.getElementById('j-cells').value='0,1,2';
+  document.getElementById('job-msg').textContent='Preset filled — press SEND JOB. SMILES will be fetched from PubChem automatically.';
+}
+function jobSummary(j){
+  if(!j)return 'No job set.';
+  if(j.type==='knockdown')return 'Current job: KNOCKDOWN of '+(j.knockdown_gene||'—')+', watching '+(j.watch_gene||j.knockdown_gene||'—')+', cells '+(j.cells||[]).join(',');
+  return 'Current job: '+j.type.replace('_',' ').toUpperCase()+' — '+(j.drugs||[]).length+' drug(s): '+(j.drugs||[]).map(d=>d.name).join(', ')+' · watching '+(j.watch_gene||'—')+' · cells '+(j.cells||[]).join(',');
+}
+async function loadJob(){
+  const el=document.getElementById('job-current');if(!el)return;
+  try{const r=await fetch('/api/job');const j=await r.json();
+    el.innerHTML='<b>'+jobSummary(j)+'</b>'+(j.updated?' <span style="opacity:.7">(set '+new Date(j.updated*1000).toLocaleString()+')</span>':' <span style="opacity:.7">(default preset)</span>');
+    document.getElementById('j-type').value=j.type||'drug_screen';
+    document.getElementById('j-watch').value=j.watch_gene||'';
+    document.getElementById('j-kd').value=j.knockdown_gene||'';
+    document.getElementById('j-cells').value=(j.cells||[0,1,2]).join(',');
+    document.getElementById('j-drugs').value=(j.drugs||[]).map(d=>d.name+' | '+(d.smiles||'')+' | '+(d.concentration_um||1.0)).join('\n');
+  }catch(e){el.textContent='Could not load the current job (backend only — this panel works on the Cloud Run site).'}
+}
+async function smilesFor(name){
+  const r=await fetch('https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/'+encodeURIComponent(name)+'/property/SMILES/JSON');
+  const j=await r.json();return j.PropertyTable.Properties[0].SMILES;
+}
+async function sendJob(){
+  const msg=document.getElementById('job-msg');msg.textContent='Preparing job…';
+  try{
+    const type=document.getElementById('j-type').value;
+    const lines=document.getElementById('j-drugs').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    const drugs=[];
+    for(const ln of lines){
+      const parts=ln.split('|').map(x=>x.trim());
+      const name=parts[0];let smiles=parts[1]||'';const conc=parseFloat(parts[2])||1.0;
+      if(!smiles){msg.textContent='Fetching SMILES for '+name+' from PubChem…';smiles=await smilesFor(name)}
+      drugs.push({name:name,smiles:smiles,concentration_um:conc});
+    }
+    const job={type:type,watch_gene:document.getElementById('j-watch').value.trim().toUpperCase(),
+      drugs:(type==='knockdown'?[]:(type==='single_drug'?drugs.slice(0,1):drugs)),
+      knockdown_gene:document.getElementById('j-kd').value.trim().toUpperCase(),
+      cells:document.getElementById('j-cells').value.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x))};
+    const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
+    const d=await r.json();
+    msg.innerHTML='<b>✅ Job sent.</b> '+jobSummary(d.job)+'<br>Now open the Colab worker notebook and press Run all — it will pick this job up by itself.';
+    loadJob();
+  }catch(e){msg.textContent='Could not send the job: '+e.message}
 }
 async function fetchResults(){
   const box=document.getElementById('cg-results');
