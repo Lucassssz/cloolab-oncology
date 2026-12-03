@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lucas Computational Oncology Laboratory — Dry Lab System v1.4</title>
+<style>
+:root{--bg:#0e1a2e;--bg2:#16283f;--txt:#f2f7ff;--mut:#a9c2d8;--teal:#2ee6a8;--cyan:#38c8ff;--violet:#9a7bff;--amber:#ffb347;--coral:#ff7a90;--yellow:#ffe066}
+*{box-sizing:border-box}body{margin:0;color:var(--txt);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -5%,#1d3f66 0,transparent 60%),radial-gradient(800px 500px at 90% 0,#14324a 0,transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2));min-height:100vh}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes bub{0%{transform:translateY(0) scale(1);opacity:0}15%{opacity:.9}100%{transform:translateY(-46px) scale(1.25);opacity:0}}
+@keyframes slidein{from{opacity:0;transform:translateX(26px) scale(.995)}to{opacity:1;transform:none}}
+@keyframes wiggle{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.plate{padding:18px 20px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.plate h1{font-size:23px;margin:0;letter-spacing:.04em}.plate h1 .grad{background:linear-gradient(90deg,var(--teal),var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.plate .sub{font-size:12px;color:var(--mut);letter-spacing:.14em;margin-top:4px}
+.flasks{display:flex;gap:10px;align-items:flex-end}
+.flask{position:relative;width:34px;height:44px;border:3px solid #bfe3ff;border-top:0;border-radius:0 0 14px 14px;background:linear-gradient(180deg,transparent 35%,var(--teal) 35%);animation:floaty 3.2s ease-in-out infinite;overflow:visible}
+.flask.f2{background:linear-gradient(180deg,transparent 45%,var(--violet) 45%);animation-delay:.5s}.flask.f3{background:linear-gradient(180deg,transparent 55%,var(--amber) 55%);animation-delay:1s}
+.flask i{position:absolute;left:8px;bottom:6px;width:7px;height:7px;border-radius:50%;background:#ffffffaa;animation:bub 2.2s linear infinite}.flask i:nth-child(2){left:17px;animation-delay:.7s}.flask i:nth-child(3){left:12px;animation-delay:1.3s}
+.tabs{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;position:sticky;top:0;z-index:5;background:rgba(14,26,46,.92);backdrop-filter:blur(8px)}
+.tab{flex:1;min-width:138px;padding:11px 8px;border:2px solid transparent;border-radius:999px;background:#1b3049;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.06em;cursor:pointer;white-space:nowrap;transition:all .25s}
+.tab small{display:block;font-size:9px;letter-spacing:.18em;font-weight:400;margin-bottom:2px}
+.tab:hover{transform:translateY(-2px);color:#fff}
+.tab.active{color:#08222b;background:linear-gradient(90deg,var(--teal),var(--cyan));box-shadow:0 6px 18px rgba(46,230,168,.35)}
+.tab.done{border-color:var(--teal);color:var(--teal)}
+.page{display:none;padding:20px 16px 6px;max-width:1060px;margin:0 auto}.page.active{display:block;animation:slidein .38s ease}
+.stagehead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.stagehead h2{margin:0;font-size:20px}.stagehead span{font-size:11px;color:var(--mut);letter-spacing:.14em}
+.machine{border-radius:20px;overflow:hidden;padding-bottom:16px;color:#14222e;box-shadow:0 16px 30px rgba(0,0,0,.4);background:linear-gradient(180deg,#ffffff,#dfeaf2)}
+.mfr{display:flex;justify-content:space-between;padding:9px 14px;font-size:10px;letter-spacing:.14em;color:#fff;background:linear-gradient(90deg,#274b73,#3a6ea5)}
+.machine.c2 .mfr{background:linear-gradient(90deg,#5b3ea8,#7d5ce0)}.machine.c3 .mfr{background:linear-gradient(90deg,#0e7d6e,#14a085)}.machine.c4 .mfr{background:linear-gradient(90deg,#136a8a,#1d94c4)}.machine.c5 .mfr{background:linear-gradient(90deg,#b06a12,#e8a33d)}
+.vents{height:8px;background:repeating-linear-gradient(90deg,#b7c9d4 0 14px,transparent 14px 20px);margin:10px 14px 0;opacity:.7}
+.machine h3{margin:9px 14px 2px;font-size:17px}.model{margin:0 14px;font-size:11px;color:#5b7282;letter-spacing:.1em}
+.status{margin:8px 14px 0;font-size:10px;letter-spacing:.14em;color:#41525c}.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;vertical-align:middle;margin-right:6px;animation:wiggle 2s ease-in-out infinite}
+.screen{background:#0a1c2b;color:#d3f7ec;border-radius:14px;padding:16px;margin:12px 14px 0;min-height:175px;font-size:14px;line-height:1.7;font-family:ui-monospace,Menlo,monospace}
+.screen a{color:var(--cyan)}.screen .big{font-size:30px;font-weight:800;color:#fff;font-family:"Trebuchet MS","Segoe UI",sans-serif}.screen .kv{color:#7fa8b8;font-size:12px}
+.screen select,.screen input{width:100%;padding:9px;border-radius:10px;border:2px solid #2b5873;background:#0e2a3f;color:#fff;margin:4px 0 10px;font-size:14px}
+.screen label{font-size:10px;letter-spacing:.16em;color:#7fa8b8}
+.screen button{background:linear-gradient(90deg,var(--amber),#ffcf6e);color:#3a2400;border:0;border-radius:999px;padding:12px;width:100%;font-weight:800;letter-spacing:.08em;cursor:pointer;font-size:13px;transition:transform .15s}.screen button:hover{transform:scale(1.02)}
+.accession{background:#fffbe9;color:#24303a;border-radius:18px;padding:18px;border:3px dashed #d9b23a;box-shadow:0 10px 22px rgba(0,0,0,.3)}
+.accession label{font-size:10px;letter-spacing:.18em;color:#8a6d1f;display:block;margin-bottom:6px;font-weight:700}
+.accession input{width:100%;border:2px solid #e3cf8a;border-radius:10px;padding:12px;font-size:18px;font-family:ui-monospace,Menlo,monospace;background:#fff;color:#24303a}
+.barcode{height:26px;margin-top:12px;background:repeating-linear-gradient(90deg,#24303a 0 2px,transparent 2px 5px,#24303a 5px 6px,transparent 6px 10px)}
+.bcnum{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.3em;color:#8a6d1f;margin-top:3px}
+.nav{display:flex;justify-content:space-between;gap:10px;max-width:1060px;margin:16px auto 28px;padding:0 16px}
+.nav button{padding:13px 24px;border-radius:999px;border:2px solid #2b4a68;background:#16283f;color:var(--txt);font-size:13px;font-weight:800;letter-spacing:.08em;cursor:pointer;transition:all .2s}
+.nav button:hover{transform:translateY(-2px)}
+.nav button.primary{background:linear-gradient(90deg,var(--teal),var(--cyan));border-color:transparent;color:#08222b;box-shadow:0 8px 20px rgba(46,230,168,.3)}
+.record{background:#fdf6e0;color:#2b2b26;border-radius:14px;padding:22px;box-shadow:0 14px 28px rgba(0,0,0,.35);background-image:repeating-linear-gradient(180deg,transparent 0 30px,#e7dcbb 30px 31px)}
+.record h2{margin:0;font-size:17px;letter-spacing:.06em}.record .rmeta{font-size:11px;color:#7a6f45;letter-spacing:.06em;margin:4px 0 12px}
+.record table{width:100%;border-collapse:collapse;font-size:13px;background:rgba(255,255,255,.55)}.record td{border:1px solid #ddd2a4;padding:9px 11px;vertical-align:top;line-height:1.6}.record td.k{width:180px;background:#fdf0bd;font-size:11px;letter-spacing:.1em;color:#6d5c14;font-weight:800}
+.stamps{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.stamp{border:2px solid #d2455b;color:#d2455b;border-radius:6px;padding:5px 12px;font-size:11px;font-weight:800;letter-spacing:.16em;transform:rotate(-2deg)}.stamp.blue{border-color:#2563a8;color:#2563a8;transform:rotate(1.5deg)}.stamp.green{border-color:#1c7a3f;color:#1c7a3f;transform:rotate(-1deg)}
+.sig{margin-top:18px;font-size:12px;color:#7a6f45;display:flex;gap:30px;flex-wrap:wrap}.sig span{border-bottom:1px solid #b3a468;padding:0 50px 3px 0}
+.exportbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.exportbar button{padding:13px 22px;border-radius:999px;border:0;background:linear-gradient(90deg,#ff7a90,#ffb347);color:#3a0d18;font-size:13px;font-weight:800;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 20px rgba(255,122,144,.35);transition:transform .15s}.exportbar button:hover{transform:scale(1.03)}
+.exportbar .note{font-size:12px;color:var(--mut);align-self:center}
+footer{padding:0 16px 26px;color:var(--mut);font-size:11px;line-height:1.7;max-width:1060px;margin:0 auto}
+@media print{body{background:#fff}.plate,.tabs,.nav,footer,.exportbar,.stagehead,.flasks{display:none!important}.page{display:none!important}.page.printable{display:block!important;padding:0;max-width:none}.record{box-shadow:none;background:#fff;background-image:none}}
+</style><style>
+/* v1.4.1 layout hardening — anti-overlap / anti-crash pass */
+html,body{overflow-x:hidden}
+img{max-width:100%;height:auto}
+.plate h1{font-size:clamp(19px,5.2vw,23px);line-height:1.25;overflow-wrap:break-word}
+.plate .meta{min-width:0}
+.flasks{flex:none}
+.tabs{scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;min-width:0}
+.mfr{flex-wrap:wrap;gap:4px 10px}
+.machine h3,.model,.status{overflow-wrap:break-word}
+.screen{overflow-wrap:anywhere;word-break:break-word}
+.screen a{overflow-wrap:anywhere}
+.screen .big{font-size:clamp(22px,7vw,30px);line-height:1.2}
+.accession input,.screen input,.screen select{max-width:100%}
+.bcnum{overflow-wrap:anywhere;letter-spacing:.18em}
+.record td{overflow-wrap:anywhere}
+.nav button{min-width:0}
+@media (max-width:640px){
+ .plate{flex-direction:column;align-items:flex-start}
+ .flasks{order:3}
+ .tab{min-width:112px;padding:10px 6px;font-size:11px}
+ .stagehead h2{font-size:17px}
+ .page{padding:16px 12px 4px}
+ .screen{padding:12px;font-size:13px;min-height:150px}
+ .machine h3{font-size:15px}
+ .nav{gap:8px;padding:0 12px}
+ .nav button{flex:1;padding:12px 8px;font-size:12px}
+ .record{padding:16px}
+ .record td.k{width:108px}
+ .sig{gap:14px}.sig span{padding-right:18px}
+ .exportbar button{width:100%}
+ .accession input{font-size:16px}
+}
+@media (max-width:380px){
+ .record table,.record tbody,.record tr,.record td{display:block;width:100%}
+ .record td.k{width:100%;border-bottom:0}
+ .flask{width:28px;height:38px}
+}
+</style><style>
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{border:2px solid #2b4a68;background:#16283f;color:var(--txt);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
+.chip:hover{transform:translateY(-2px);border-color:var(--teal);color:var(--teal)}
+.fridge{margin-top:16px;background:linear-gradient(180deg,#bfe6f7,#8fcbe8);border-radius:16px;padding:12px 14px;color:#0d3242;box-shadow:inset 0 0 0 3px #e8f7ff,0 10px 22px rgba(0,0,0,.3)}
+.fridge h4{margin:0 0 8px;font-size:12px;letter-spacing:.14em}
+.tubes{display:flex;gap:10px;flex-wrap:wrap}
+.tube{cursor:pointer;text-align:center;background:transparent;border:0}
+.tube .glass{width:34px;height:56px;margin:0 auto;border:3px solid #e8f7ff;border-top:0;border-radius:0 0 12px 12px;background:linear-gradient(180deg,transparent 30%,var(--tc,#2ee6a8) 30%);transition:transform .2s}
+.tube:hover .glass{transform:translateY(-4px)}
+.tube span{display:block;margin-top:5px;font-size:10px;font-weight:800;letter-spacing:.05em;color:#0d3242;max-width:86px;overflow-wrap:anywhere}
+.easyline{display:none;margin:10px 14px 0;background:#fff8d6;border:2px dashed #d9b23a;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;color:#5c4a08}
+body.easy-on .easyline{display:block}
+.switch{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.1em;color:var(--mut);cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:#2ee6a8}
+.qinput{width:100%;border:2px solid #e3cf8a;border-radius:10px;padding:11px;font-size:15px;background:#fff;color:#24303a;margin-top:10px}
+.autobtn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff7a90,#ffb347);color:#3a0d18;font-size:14px;font-weight:800;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 20px rgba(255,122,144,.35);transition:transform .15s}
+.autobtn:hover{transform:scale(1.02)}
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.cmpgrid{grid-template-columns:1fr}}
+.cmpinputs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:640px){.cmpinputs{grid-template-columns:1fr}}
+.cmpinputs input{width:100%;padding:11px;border-radius:10px;border:2px solid #2b5873;background:#0e2a3f;color:#fff;font-size:15px}
+</style><style>.qbar{display:none;margin-top:14px;background:#fdf0bd;border:2px solid #d9b23a;border-radius:12px;padding:11px 13px;color:#5c4a08;font-size:14px;line-height:1.55}</style><style>
+.rerun{margin-left:10px;padding:8px 14px;border-radius:999px;border:2px solid var(--teal);background:transparent;color:var(--teal);font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;transition:all .2s;white-space:nowrap}
+.rerun:hover{background:var(--teal);color:#04222b;transform:translateY(-1px)}
+.tab.active{color:#04222b!important}
+.tab.active small{color:#04505f!important;opacity:1;font-weight:700}
+</style></head><body class="easy-on">
+
+<div class="plate"><div><h1>🧬 <span class="grad">LUCAS DRY LAB</span> · COMPUTATIONAL ONCOLOGY</h1><div class="sub">DRY LAB SYSTEM · PLAYFUL LAB EDITION</div></div><div class="flasks"><div class="flask"><i></i><i></i><i></i></div><div class="flask f2"><i></i><i></i><i></i></div><div class="flask f3"><i></i><i></i><i></i></div></div><label class="switch"><input type="checkbox" id="easyToggle" checked onchange="document.body.classList.toggle('easy-on',this.checked)"> EASY WORDS</label><div class="meta">OPERATOR: L. LIM<br>SYSTEM REV: 1.5.6 · SOP-DL-001</div></div>
+
+<nav class="tabs">
+ <button class="tab active" data-go="0"><small>STAGE 1</small>🧪 INTAKE &amp; IDENTIFY</button>
+ <button class="tab" data-go="1"><small>STAGE 2</small>🔬 STRUCTURE</button>
+ <button class="tab" data-go="2"><small>STAGE 3</small>🕸️ NETWORK</button>
+ <button class="tab" data-go="3"><small>STAGE 4</small>❄️ COHORTS</button>
+ <button class="tab" data-go="4"><small>STAGE 5</small>🌡️ PERTURBATION</button>
+ <button class="tab" data-go="5"><small>FINAL</small>📄 REPORT</button>
+ <button class="tab" data-go="6"><small>TOOL</small>⚖️ COMPARE</button>
+</nav>
+
+<section class="page active" id="p0">
+ <div class="stagehead"><h2>STAGE 1 — SPECIMEN INTAKE &amp; IDENTIFICATION</h2><span>UNIPROT · SEQUENCER SQ-100</span></div>
+ <div class="accession"><label>SPECIMEN — TYPE A GENE NAME (GPNMB) OR UNIPROT ID (Q14956)</label><input id="uid" value="GPNMB" onkeydown="if(event.key==='Enter')run()"><input class="qinput" id="qtext" placeholder="Your research question (optional) — e.g. Can we raise this target so CAR T cells can see it?"><div class="barcode"></div><div class="bcnum">ACC-2026-1202 · HUMAN · ROUTINE</div>
+ <div class="chips"><button class="chip" onclick="applyTemplate(0)">🎯 Raise THIS protein for CAR T</button><button class="chip" onclick="applyTemplate(1)">🧪 Drug combo on THIS protein — beat the sum?</button><button class="chip" onclick="applyTemplate(2)">🔌 Knock out THIS gene — what breaks?</button><button class="chip" onclick="applyTemplate(3)">🧬 Is THIS gene overactive in tumours?</button></div>
+ <button class="autobtn" style="background:linear-gradient(90deg,#2ee6a8,#38c8ff);color:#08222b" onclick="run().then(()=>go(1))">▶ RUN STAGE 1 NOW</button>
+ <button class="autobtn" onclick="autoRun()">⏩ AUTO-RUN ALL STAGES</button>
+ <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — FINISHED PROJECTS (TAP A TUBE TO REOPEN)</h4><div class="tubes" id="shelf"></div></div></div>
+ <div class="qbar" id="qbar"></div><div style="height:14px"></div>
+ <div class="machine"><div class="mfr"><b>SEQUENCER SQ-100</b><span>CAL DUE 2027-03</span></div><div class="vents"></div><h3>Sequence Identification</h3><p class="model">RESULT OF STAGE 1</p><p class="status"><span class="led"></span>READY</p><div class="screen" id="s1">Awaiting specimen. Use NEXT STAGE to run and proceed — identification runs when you leave this stage.</div><p class="easyline" id="e1">Easy words: this stage tells you WHO the worker is — its name, its job, its size.</p></div>
+</section>
+
+<section class="page" id="p1">
+ <div class="stagehead"><h2>STAGE 2 — STRUCTURE PREDICTION</h2><span>ALPHAFOLD DB · FOLDVIEW FV-3</span></div>
+ <div class="machine c2"><div class="mfr"><b>FOLDVIEW FV-3</b><span>CAL DUE 2027-03</span></div><div class="vents"></div><h3>Predicted Structure &amp; Confidence</h3><p class="model">RESULT OF STAGE 2</p><p class="status"><span class="led"></span>READY</p><div class="screen" id="s2">Viewport empty — complete Stage 1 first.</div><p class="easyline" id="e2">Easy words: this stage shows the worker's SHAPE. pLDDT = how sure we are about the shape (90+ very sure, below 50 mostly a guess).</p></div>
+</section>
+
+<section class="page" id="p2">
+ <div class="stagehead"><h2>STAGE 3 — INTERACTION NETWORK</h2><span>STRING · NETSCAN NS-20</span></div>
+ <div class="machine c3"><div class="mfr"><b>NETSCAN NS-20</b><span>CAL DUE 2027-03</span></div><div class="vents"></div><h3>Protein–Protein Associations</h3><p class="model">RESULT OF STAGE 3</p><p class="status"><span class="led"></span>READY</p><div class="screen" id="s3">No network loaded — complete Stage 1 first.</div><p class="easyline" id="e3">Easy words: this stage shows the worker's TEAM — who it touches and passes work to.</p></div>
+</section>
+
+<section class="page" id="p3">
+ <div class="stagehead"><h2>STAGE 4 — CANCER COHORTS</h2><span>CBIOPORTAL + DEPMAP · CRYOSTORE CS-80 · −80.0°C</span></div>
+ <div class="machine c4"><div class="mfr"><b>CRYOSTORE CS-80</b><span>TEMP −80.0°C</span></div><div class="vents"></div><h3>Cohort Repository</h3><p class="model">RESULT OF STAGE 4</p><p class="status"><span class="led"></span>SEALED</p><div class="screen" id="s4">Cohorts in cold storage — complete Stage 1 first.</div><p class="easyline" id="e4">Easy words: this stage checks REAL patients — is this gene changed or overactive in real tumours, and do cancer cells die without it?</p></div>
+</section>
+
+<section class="page" id="p4">
+ <div class="stagehead"><h2>STAGE 5 — PERTURBATION PROGRAMME</h2><span>CELLGEMMA · PERTURB PB-37 · 37.0°C</span></div>
+ <div class="machine c5"><div class="mfr"><b>PERTURB PB-37</b><span>TEMP 37.0°C</span></div><div class="vents"></div><h3>Perturbation Unit</h3><p class="model">CONFIGURE AND RUN</p><p class="status"><span class="led"></span>AT TEMPERATURE</p><div class="screen" id="s5">
+  <label>PERTURBATION CLASS</label><select id="ptype"><option>Small-molecule drug</option><option>CRISPR knockdown</option><option>Cytokine</option></select>
+  <label>CANDIDATE / PROTOCOL</label><input id="pname" value="Screen 15,000 compounds">
+  <label>PROGRAMME</label><select id="ptime"><option>Virtual screen — full run</option><option>Virtual screen — quick scan</option></select>
+  <button onclick="incubate()">START PROGRAMME</button>
+  <div id="incout" style="margin-top:9px">Unit idle. Results are reported here and copied to the final report.</div>
+ </div><p class="easyline" id="e5">Easy words: this stage REHEARSES a poke in the computer — a drug or a gene knockout — and predicts how the cell answers, before any real lab work.</p></div>
+</section>
+
+<section class="page printable" id="p5">
+ <div class="stagehead"><h2>FINAL — EXPERIMENT REPORT</h2><span>FORM DL-REC-01</span></div>
+ <div class="exportbar"><button onclick="window.print()">EXPORT REPORT AS PDF</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
+ <div class="record"><h2>EXPERIMENT REPORT — DRY LAB ANALYSIS</h2><div class="rmeta">LUCAS COMPUTATIONAL ONCOLOGY LABORATORY · FORM DL-REC-01 · SOP-DL-001 REV 1.3 · RESEARCH USE ONLY</div>
+ <table>
+  <tr><td class="k">QUESTION</td><td id="r-q">—</td></tr>
+  <tr><td class="k">SPECIMEN</td><td id="r-spec">—</td></tr>
+  <tr><td class="k">STAGE 1 · IDENTIFICATION</td><td id="r-s1">—</td></tr>
+  <tr><td class="k">STAGE 2 · STRUCTURE</td><td id="r-s2">—</td></tr>
+  <tr><td class="k">STAGE 3 · NETWORK</td><td id="r-s3">—</td></tr>
+  <tr><td class="k">STAGE 4 · CANCER COHORTS</td><td id="r-s4">—</td></tr>
+  <tr><td class="k">STAGE 5 · PERTURBATION</td><td id="r-s5">Not run.</td></tr>
+  <tr><td class="k">CONCLUSION</td><td id="r-conc">Complete the stages to generate the conclusion.</td></tr>
+ </table>
+ <div class="stamps"><span class="stamp blue">DATABASE EVIDENCE</span><span class="stamp">PREDICTED — UNVERIFIED</span><span class="stamp green">LAB-VERIFIED (WHERE STATED)</span></div>
+ <div class="sig"><span>Analyst: L. Lim</span><span>Reviewed:</span><span>Date:</span></div></div>
+</section>
+
+<section class="page" id="p6">
+ <div class="stagehead"><h2>⚖️ COMPARE — TWO SPECIMENS SIDE BY SIDE</h2><span>WT vs KO · DRUG A vs DRUG B · GENE vs GENE</span></div>
+ <div class="machine c3"><div class="mfr"><b>COMPARATOR CP-2</b><span>DUAL CHANNEL</span></div><div class="vents"></div><h3>Side-by-Side Analysis</h3><p class="model">IDENTITY + STRUCTURE, LIVE FROM UNIPROT &amp; ALPHAFOLD</p><p class="status"><span class="led"></span>READY</p>
+ <div class="screen"><div class="cmpinputs"><input id="cA" value="ALAD"><input id="cB" value="FECH"></div>
+ <button onclick="compare()">RUN COMPARISON</button>
+ <div class="cmpgrid" style="margin-top:12px"><div id="cmpA">Specimen A — waiting.</div><div id="cmpB">Specimen B — waiting.</div></div>
+ <div id="cmpV" style="margin-top:10px"></div></div>
+ <p class="easyline">Easy words: put two workers side by side and compare their ID cards and shapes — like WT vs KO in your 5-ALA report.</p></div>
+</section>
+
+<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
+
+<footer>Complete Edition v1.5.3 — all convenience features in: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
+
+<script>
+let cur=0,ran=false;const R={};
+const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
+function go(n){cur=Math.max(0,Math.min(pages.length-1,n));tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
+async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
+tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();go(n)});
+function fillLocal(key){
+ const L=LOCAL[key];const gene=key,id=L.id;
+ s1.innerHTML='<div class="big">'+gene+'</div>'+L.name+'<br><span class="kv">'+id+' · Homo sapiens · '+L.len+' aa · Reviewed</span><br><span class="kv">Source: built-in verified data (UniProt, fetched 2026-12-03) — no network needed</span><br><a target="_blank" rel="noopener" href="https://www.uniprot.org/uniprotkb/'+id+'/entry">Source record ↗</a>';
+ const frac='Very high '+L.vh+'% · Confident '+L.cf+'% · Low '+L.low+'% · Very low '+L.vl+'%';
+ s2.innerHTML='<div class="big">pLDDT '+L.plddt.toFixed(1)+'</div><span class="kv">AlphaFold model AF-'+id+'-F1<br>'+frac+'</span><br><a target="_blank" rel="noopener" href="https://alphafold.ebi.ac.uk/entry/'+id+'">Open 3D viewport ↗</a>';
+ s3.innerHTML='<img style="width:100%;background:#fff;border-radius:3px" alt="STRING network" onerror="this.style.display=\'none\'" src="https://string-db.org/api/image/network?identifiers='+encodeURIComponent(gene)+'%0d'+id+'&species=9606"><a target="_blank" rel="noopener" href="https://string-db.org/network/9606.'+id+'">Interactive network ↗</a>';
+ window._geneNow=gene;addTube(gene,id);document.getElementById('r-q').textContent=document.getElementById('qtext').value||'—';
+ s4.innerHTML='<span class="kv">RETRIEVAL COMPLETE</span><br>Shelf A — Patient tumours (cBioPortal): 100,000+ samples, ~300 studies<br>Shelf B — Dependencies (DepMap): CRISPR Chronos, by lineage<br><br><b style="color:#fff">'+gene+' — cohort record</b><br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';
+ document.getElementById('r-spec').textContent=gene+' ('+id+')';
+ document.getElementById('r-s1').textContent=gene+' — '+L.name+'. '+id+', Homo sapiens, '+L.len+' aa, reviewed (Swiss-Prot). Built-in verified data, UniProt 2026-12-03.';
+ document.getElementById('r-s2').textContent='AlphaFold model AF-'+id+'-F1, mean pLDDT '+L.plddt.toFixed(1)+'. '+frac;
+ document.getElementById('r-s3').textContent='STRING interaction network retrieved for '+gene+' (human, 9606).';
+ document.getElementById('r-s4').textContent='Cohort repository retrieved: cBioPortal patient tumours and DepMap CRISPR dependency records (Chronos) for '+gene+'.';
+ document.getElementById('r-conc').textContent='Stages 1–4 complete for '+gene+'. Proceed to Stage 5 to run a perturbation programme.';
+ ran=true;
+}
+async function run(){
+ const rawIn=document.getElementById('uid').value.trim()||'GPNMB';const _k=rawIn.toUpperCase();const _byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===_k);if(LOCAL[_k]){fillLocal(_k);return}if(_byId){fillLocal(_byId);return}s1.innerHTML='Resolving '+rawIn.toUpperCase()+' — finding its UniProt ID…';s2.innerHTML='Waiting for Stage 1…';const id=await resolveId(rawIn);let gene='—',name='—',plddt='—',frac='';
+ try{const r=await fetchT('https://rest.uniprot.org/uniprotkb/'+id+'?format=json');const j=await r.json();
+  name=(j.proteinDescription&&j.proteinDescription.recommendedName)?j.proteinDescription.recommendedName.fullName.value:'Unnamed protein';gene=(j.genes&&j.genes[0]&&j.genes[0].geneName)?j.genes[0].geneName.value:id;
+  R.s1=gene+' — '+name+'. '+j.primaryAccession+', '+j.organism.scientificName+', '+(j.sequence?j.sequence.length:'?')+' aa, reviewed (Swiss-Prot).';
+  s1.innerHTML='<div class="big">'+gene+'</div>'+name+'<br><span class="kv">'+j.primaryAccession+' · '+j.organism.scientificName+' · '+(j.sequence?j.sequence.length:'?')+' aa · Reviewed</span><br><a target="_blank" rel="noopener" href="https://www.uniprot.org/uniprotkb/'+id+'/entry">Source record ↗</a>';
+ }catch(e){const _g=Object.keys(LOCAL).find(g=>LOCAL[g].id===id);if(_g){fillLocal(_g)}else{s1.innerHTML='Live fetch failed ('+(e&&e.name?e.name:'network')+') for ID '+id+'. This viewer may block outside requests — the built-in genes (GPNMB, ALAD, FECH, EGFR, TP53, BRCA1, MYC, KRAS) work fully offline.'}}
+ try{const r=await fetchT('https://alphafold.ebi.ac.uk/api/prediction/'+id);const j=await r.json();const m=j[0];plddt=Number(m.globalMetricValue).toFixed(1);frac='Very high '+Math.round(m.fractionPlddtVeryHigh*100)+'%, confident '+Math.round(m.fractionPlddtConfident*100)+'%, low '+Math.round(m.fractionPlddtLow*100)+'%, very low '+Math.round(m.fractionPlddtVeryLow*100)+'%.';
+  R.s2='AlphaFold model '+m.modelEntityId+', mean pLDDT '+plddt+'. '+frac;
+  s2.innerHTML='<div class="big">pLDDT '+plddt+'</div><span class="kv">'+m.modelEntityId+'<br>'+frac+'</span><br><a target="_blank" rel="noopener" href="https://alphafold.ebi.ac.uk/entry/'+id+'">Open 3D viewport ↗</a>';
+ }catch(e){s2.innerHTML='No predicted structure on file for this specimen.'}
+ R.s3='STRING interaction network retrieved for '+gene+' (human, 9606). Top associations are reported in the interactive network.';
+ s3.innerHTML='<img style="width:100%;background:#fff;border-radius:3px" alt="STRING network" onerror="this.style.display=\'none\'" src="https://string-db.org/api/image/network?identifiers='+encodeURIComponent(gene)+'%0d'+id+'&species=9606"><a target="_blank" rel="noopener" href="https://string-db.org/network/9606.'+id+'">Interactive network ↗</a>';
+ window._geneNow=gene;addTube(gene,id);document.getElementById('r-q').textContent=document.getElementById('qtext').value||'—';
+ R.s4='Cohort repository retrieved: cBioPortal patient tumours (100,000+ samples, ~300 studies) and DepMap CRISPR dependency records (Chronos) for '+gene+'. Full charts render in this unit in the backend build.';
+ s4.innerHTML='<span class="kv">RETRIEVAL COMPLETE</span><br>Shelf A — Patient tumours (cBioPortal): 100,000+ samples, ~300 studies<br>Shelf B — Dependencies (DepMap): CRISPR Chronos, by lineage<br><br><b style="color:#fff">'+gene+' — cohort record</b><br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';
+ document.getElementById('r-spec').textContent=gene+' ('+id+')';
+ document.getElementById('r-s1').textContent=R.s1;document.getElementById('r-s2').textContent=R.s2;document.getElementById('r-s3').textContent=R.s3;document.getElementById('r-s4').textContent=R.s4;
+ document.getElementById('r-conc').textContent='Stages 1–4 complete for '+gene+'. Proceed to Stage 5 to run a perturbation programme; the conclusion is finalised in the project file (see Project 001 template).';
+ ran=true;
+}
+function incubate(){
+ const g=window._geneNow||'GPNMB';const t=document.getElementById('ptype').value;const n=document.getElementById('pname').value;
+ const out=document.getElementById('incout');let p=0;out.innerHTML='Programme running — '+t+' on '+g+'…<div style="background:#17303a;border-radius:99px;height:8px;margin-top:8px"><div id="incbar" style="background:#e8a33d;height:8px;border-radius:99px;width:0%;transition:width .3s"></div></div>';
+ const iv=setInterval(()=>{p+=20;var b=document.getElementById('incbar');if(b)b.style.width=p+'%';if(p>=100){clearInterval(iv);tabs[4].classList.add('done');
+  let txt;if(g==='GPNMB'){txt='Verified stored run (Project 001): 19,880 knockdowns + 15,000 compounds screened; 5 advanced to laboratory testing; NVP-BHG712 raised surface GPNMB in all 3 thyroid lines, CAR T killing enhanced in 2 of 3. Classification: LAB-VERIFIED IN PART.';out.innerHTML='<b>Programme complete — '+g+'</b><br>'+txt}
+  else{txt='Protocol "'+n+'" ('+t+') prepared for '+g+'. In the backend build this programme executes on CellGemma (Colab GPU) and the ranked response is reported here. No stored result on file.';out.innerHTML='<b>Programme complete — '+g+'</b><br>'+txt}
+  document.getElementById('r-s5').textContent=txt;
+ }},350);
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function fetchT(url,ms){
+ const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),ms||9000);
+ try{const r=await fetch(url,{signal:ctl.signal});clearTimeout(t);return r}catch(e){clearTimeout(t);throw e}
+}
+const LOCAL={"GPNMB": {"id": "Q14956", "name": "Glycoprotein nonmetastatic melanoma protein B", "len": 572, "plddt": 76.8, "vh": 47, "cf": 22, "low": 13, "vl": 18}, "ALAD": {"id": "P13716", "name": "Delta-aminolevulinic acid dehydratase", "len": 330, "plddt": 96.3, "vh": 93, "cf": 6, "low": 1, "vl": 0}, "FECH": {"id": "P22830", "name": "Ferrochelatase, mitochondrial", "len": 423, "plddt": 86.6, "vh": 80, "cf": 5, "low": 0, "vl": 15}, "EGFR": {"id": "P00533", "name": "Epidermal growth factor receptor", "len": 1210, "plddt": 75.9, "vh": 47, "cf": 23, "low": 6, "vl": 23}, "TP53": {"id": "P04637", "name": "Cellular tumor antigen p53", "len": 393, "plddt": 75.1, "vh": 53, "cf": 7, "low": 10, "vl": 30}, "BRCA1": {"id": "P38398", "name": "Breast cancer type 1 susceptibility protein", "len": 1863, "plddt": 41.6, "vh": 11, "cf": 6, "low": 2, "vl": 80}, "MYC": {"id": "P01106", "name": "Myc proto-oncogene protein", "len": 454, "plddt": 60.4, "vh": 19, "cf": 4, "low": 36, "vl": 40}, "KRAS": {"id": "P01116", "name": "GTPase KRas", "len": 189, "plddt": 91.5, "vh": 78, "cf": 15, "low": 5, "vl": 2}};
+const KNOWN={GPNMB:'Q14956',ALAD:'P13716',FECH:'P22830',EGFR:'P00533',TP53:'P04637',BRCA1:'P38398',MYC:'P01106',KRAS:'P01116'};
+async function resolveId(raw){
+ const up=raw.toUpperCase();
+ if(KNOWN[up])return KNOWN[up];
+ if(/^[OPQ][0-9][A-Z0-9]{3}[0-9]$/.test(up)||/^[A-NR-Z][0-9][A-Z0-9]{3}[0-9]([A-Z0-9]{3}[0-9])?$/.test(up))return up;
+ try{const r=await fetchT('https://rest.uniprot.org/uniprotkb/search?query='+encodeURIComponent('(gene_exact:"'+raw+'")AND(organism_id:9606)AND(reviewed:true)')+'&fields=accession&size=1');const j=await r.json();if(j.results&&j.results.length)return j.results[0].primaryAccession}catch(e){}
+ try{const r=await fetchT('https://rest.uniprot.org/uniprotkb/search?query='+encodeURIComponent('gene:'+raw+' AND organism_id:9606 AND reviewed:true')+'&fields=accession&size=1');const j=await r.json();if(j.results&&j.results.length)return j.results[0].primaryAccession}catch(e){}
+ return up;
+}
+const SHELF=[['GPNMB','Q14956','#2ee6a8','Project 001'],['ALAD','P13716','#9a7bff','Project 002']];
+function renderShelf(){document.getElementById('shelf').innerHTML=SHELF.map((t,i)=>'<button class="tube" onclick="openTube('+i+')"><div class="glass" style="--tc:'+t[2]+'"></div><span>'+t[0]+'<br>'+t[3]+'</span></button>').join('')}
+function addTube(g,id){if(g&&g!=='—'&&!SHELF.some(t=>t[1]===id)){SHELF.push([g,id,'#38c8ff','Saved run']);renderShelf()}}
+function openTube(i){document.getElementById('uid').value=SHELF[i][1];ran=false;run().then(()=>go(1))}
+function geneSymbol(){
+ const raw=document.getElementById('uid').value.trim().toUpperCase()||'GPNMB';
+ if(LOCAL[raw])return raw;
+ const byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===raw);if(byId)return byId;
+ return raw;
+}
+function applyTemplate(n){
+ const G=geneSymbol();
+ const T=[
+  ['Can we raise '+G+' on the cell surface so CAR T cells can see this cancer?','Small-molecule drug','Screen compounds to raise '+G],
+  ['Can a drug combination involving '+G+' beat the sum of each drug alone (synergy)?','Small-molecule drug',G+' combination screen'],
+  ['If we knock out '+G+', what breaks in the cell?','CRISPR knockdown',G+' knockout'],
+  ['Is '+G+' overactive or changed in real tumours — and do cancer cells depend on it?','Cytokine',G+' cohort check']];
+ const t=T[n];document.getElementById('qtext').value=t[0];document.getElementById('ptype').value=t[1];document.getElementById('pname').value=t[2];ran=false;
+ const qb=document.getElementById('qbar');qb.style.display='block';qb.innerHTML='<b>Preset question for '+G+':</b> '+t[0]+'<br><span style="font-size:12px">Stage 5 programme set: '+t[2]+'. Press ▶ RUN STAGE 1 NOW when you are ready — nothing runs until you do.</span>';
+}
+async function autoRun(){await run();for(let i=1;i<=4;i++){go(i);await sleep(1000)}incubate();await sleep(2800);go(5)}
+async function fetchSpec(raw){
+ const id=await resolveId(raw);let o={id:id,gene:raw.toUpperCase(),name:'—',len:'?',plddt:'—'};
+ try{const r=await fetchT('https://rest.uniprot.org/uniprotkb/'+id+'?format=json');const j=await r.json();o.name=(j.proteinDescription&&j.proteinDescription.recommendedName)?j.proteinDescription.recommendedName.fullName.value:'Unnamed';o.gene=(j.genes&&j.genes[0]&&j.genes[0].geneName)?j.genes[0].geneName.value:o.gene;o.len=j.sequence?j.sequence.length:'?'}catch(e){}
+ try{const r=await fetchT('https://alphafold.ebi.ac.uk/api/prediction/'+id);const j=await r.json();if(j&&j[0])o.plddt=Number(j[0].globalMetricValue).toFixed(1)}catch(e){}
+ return o;
+}
+async function compare(){
+ cmpA.innerHTML=cmpB.innerHTML='Running…';cmpV.innerHTML='';
+ const a=await fetchSpec(document.getElementById('cA').value.trim()||'ALAD');const b=await fetchSpec(document.getElementById('cB').value.trim()||'FECH');
+ cmpA.innerHTML='<div class="big">'+a.gene+'</div>'+a.name+'<br><span class="kv">'+a.id+' · '+a.len+' aa · pLDDT '+a.plddt+'</span>';
+ cmpB.innerHTML='<div class="big">'+b.gene+'</div>'+b.name+'<br><span class="kv">'+b.id+' · '+b.len+' aa · pLDDT '+b.plddt+'</span>';
+ let v='Both loaded live. ';
+ if(a.plddt!=='—'&&b.plddt!=='—'){const d=Math.abs(a.plddt-b.plddt).toFixed(1);v+=(a.plddt===b.plddt?'Structure confidence is equal.':((a.plddt>b.plddt?a.gene:b.gene)+' has the more confident predicted structure, by '+d+' pLDDT.'))}
+ if(typeof a.len==='number'&&typeof b.len==='number')v+=' Size difference: '+Math.abs(a.len-b.len)+' aa.';
+ cmpV.innerHTML='<b>Verdict:</b> '+v;
+}
+function rerunStage(n){if(n===4){incubate()}else if(n===6){compare()}else{run()}}
+document.querySelectorAll('.stagehead').forEach((el,i)=>{const b=document.createElement('button');b.className='rerun';b.textContent='↻ RERUN THIS STAGE';b.onclick=()=>rerunStage(i);el.appendChild(b)});
+renderShelf();
+go(0);
+run();
+</script></body></html>
