@@ -5,8 +5,8 @@ browser never has to call UniProt / AlphaFold directly.
 
 Phase 1 scope (honest):
 - /api/specimen/{query}  live UniProt + AlphaFold DB, resolved server-side
-- /api/projects          stored project records (001 GPNMB, 002 5-ALA/ALAD)
-- /api/incubate          stored verified result for GPNMB; other genes return
+- /api/projects          stored project records
+- /api/incubate          programme preparation for any gene; real runs via
                          a prepared-programme status. Real CellGemma GPU
                          execution is a later phase (separate GPU service).
 """
@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.16.0")
+app = FastAPI(title="ClooLab Oncology", version="1.17.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -55,12 +55,12 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
     m = re.match(r"^(.+?)\.\d+$", query.strip())
     if m:  # isoform-style names: CLDN18.2 -> CLDN18
         return await resolve_accession(client, m.group(1))
-    raise HTTPException(status_code=404, detail=f"Could not resolve '{query}' to a human UniProt accession. Try the plain gene symbol (e.g. CLDN18 instead of CLDN18.2).")
+    raise HTTPException(status_code=404, detail=f"Could not resolve '{query}' to a human UniProt accession. Try the plain gene symbol (an isoform suffix like .2 is stripped automatically).")
 
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.16.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.17.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -302,23 +302,12 @@ class IncubateRequest(BaseModel):
 @app.post("/api/incubate")
 async def incubate(req: IncubateRequest):
     gene = req.gene.strip().upper()
-    if gene == "GPNMB":
-        return {
-            "status": "complete",
-            "source": "stored_verified_run",
-            "project": "001",
-            "result": (
-                "19,880 knockdowns + 15,000 compounds screened; 5 advanced to laboratory testing; "
-                "NVP-BHG712 raised surface GPNMB in all 3 thyroid lines, CAR T killing enhanced in 2 of 3. "
-                "Classification: LAB-VERIFIED IN PART."
-            ),
-        }
     return {
         "status": "prepared",
         "source": "programme_only",
         "result": (
             f"Programme '{req.candidate or req.perturbation}' prepared for {gene}. "
-            "CellGemma GPU execution arrives in a later phase; no stored result on file for this gene."
+            "Real CellGemma runs happen in the Colab worker via Stage 5 jobs; no stored result is built in for any gene."
         ),
     }
 
@@ -412,15 +401,8 @@ async def get_results():
 # results back to /api/results. Persisted to Firestore when available.
 DEFAULT_JOB = {
     "type": "drug_screen",
-    "watch_gene": "MSLN",
-    "drugs": [
-        {"name": "Panobinostat", "smiles": "CC1=C(C2=CC=CC=C2N1)CCNCC3=CC=C(C=C3)/C=C/C(=O)NO", "concentration_um": 1.0},
-        {"name": "Vorinostat", "smiles": "C1=CC=C(C=C1)NC(=O)CCCCCCC(=O)NO", "concentration_um": 1.0},
-        {"name": "Romidepsin", "smiles": "C/C=C\\1/C(=O)N[C@H](C(=O)O[C@H]\\2CC(=O)N[C@@H](C(=O)N[C@H](CSSCC/C=C2)C(=O)N1)C(C)C)C(C)C", "concentration_um": 1.0},
-        {"name": "Decitabine", "smiles": "C1[C@@H]([C@H](O[C@H]1N2C=NC(=NC2=O)N)CO)O", "concentration_um": 1.0},
-        {"name": "Entinostat", "smiles": "C1=CC=C(C=C(C=C1)N)NC(=O)C2=CC=C(C=C2)CNC(=O)OCC3=CN=CC=C3", "concentration_um": 1.0},
-        {"name": "NVP-BHG712", "smiles": "CC1=C(C=C(C=C1)C(=O)NC2=CC=CC(=C2)C(F)(F)F)NC3=C4C=NN(C4=NC(=N3)C5=CN=CC=C5)C", "concentration_um": 1.0},
-    ],
+    "watch_gene": "",
+    "drugs": [],
     "knockdown_gene": "",
     "cells": [0, 1, 2],
     "updated": 0,
