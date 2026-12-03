@@ -174,16 +174,21 @@ body.easy-on .easyline{display:block}
  <div class="stagehead"><h2>STAGE 5 — PERTURBATION PROGRAMME</h2><span>CELLGEMMA · PERTURB PB-37 · 37.0°C</span></div>
  <div class="machine c5"><div class="mfr"><b>PERTURB PB-37</b><span>TEMP 37.0°C</span></div><div class="vents"></div><h3>Perturbation Unit</h3><p class="model">CONFIGURE AND RUN</p><p class="status"><span class="led"></span>AT TEMPERATURE</p><div class="screen" id="s5">
  <div class="s5card">
-  <h4>📋 STEP 1 · SET THE JOB — UNIVERSAL EXPERIMENTS</h4>
-  <p style="margin:4px 0">Set ANY experiment here (any gene, any drugs). The Colab worker notebook reads this job when you press Run all there, runs it, and sends the results back to this page. Nothing to fill in inside Colab.</p>
-  <div id="job-current" style="margin:6px 0">Loading current job…</div>
-  <label>EXPERIMENT TYPE</label><select id="j-type"><option value="drug_screen">Drug screen (a list of drugs)</option><option value="single_drug">Single drug</option><option value="knockdown">Gene knockdown</option></select>
-  <label>WATCH GENE — the gene whose exact change gets read</label><input id="j-watch" value="MSLN">
-  <label>DRUGS — one per line: Name | SMILES | µM &nbsp;(only the name is required — SMILES auto-fills from PubChem, µM defaults to 1.0)</label><textarea id="j-drugs" rows="5" style="width:100%;background:#0d2733;color:#e8f6ff;border:1px solid #2a4a55;border-radius:4px"></textarea>
-  <label>KNOCKDOWN GENE (knockdown mode only)</label><input id="j-kd" value="">
-  <label>CONTROL CELLS (comma list — more cells = stronger average)</label><input id="j-cells" value="0,1,2">
+  <h4>📋 STEP 1 · SET THE JOB — EASY MODE</h4>
+  <p style="margin:4px 0"><b>Fastest way: tap a preset.</b> It fills everything — you only press SEND JOB.</p>
+  <button class="s5btn" onclick="fillMslnScreen()">🧪 PRESET — MSLN DRUG SCREEN (6 drugs)</button>
+  <button class="s5btn" onclick="fillCldnScreen()">🎯 PRESET — CLDN18 DRUG SCREEN (6 drugs)</button>
+  <button class="s5btn secondary" onclick="fillKnockdown()">🧬 PRESET — KNOCK DOWN A GENE</button>
+  <div id="job-current" style="margin:8px 0">Loading current job…</div>
+  <div style="border-top:1px dashed #2a4a55;padding-top:8px">
+  <p style="margin:4px 0"><b>Or make your own</b> — only three things:</p>
+  <label>1 · WHAT KIND?</label><select id="j-type"><option value="drug_screen">Drug screen (a list of drugs)</option><option value="single_drug">Single drug</option><option value="knockdown">Gene knockdown</option></select>
+  <label>2 · WHICH GENE?</label><input id="j-watch" value="MSLN">
+  <label>3 · WHICH DRUGS? — names only, one per line. Nothing else needed: the chemical codes (SMILES) are fetched for you, dose is 1 µM, cells 0·1·2.</label><textarea id="j-drugs" rows="5" placeholder="Panobinostat&#10;Vorinostat&#10;Romidepsin" style="width:100%;background:#0d2733;color:#e8f6ff;border:1px solid #2a4a55;border-radius:4px"></textarea>
+  <input type="hidden" id="j-kd" value="">
+  <input type="hidden" id="j-cells" value="0,1,2">
+  </div>
   <button class="s5btn" onclick="sendJob()">💾 SEND JOB TO COLAB WORKER</button>
-  <button class="s5btn secondary" onclick="fillMslnScreen()">↺ FILL THE MSLN SCREEN PRESET</button>
   <div id="job-msg" style="margin-top:6px"></div>
  </div>
  <div class="s5card">
@@ -240,7 +245,7 @@ body.easy-on .easyline{display:block}
 
 <div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
-<footer>Complete Edition v1.12.0 — NEW: isoform names resolve (CLDN18.2 finds CLDN18) and a failed live lookup now explains itself in Stages 1–2 instead of failing silently. v1.11.0: Stage 5 redesigned around the job workflow (Step 1 set job · Step 2 run · Step 3 live results with a progress bar), buttons spaced full-width, results auto-refresh every 15 s, and the Report step stays locked until the current job finishes. v1.10.0: universal Colab jobs — Stage 5 sets any experiment (any gene, any drugs, SMILES auto-filled from PubChem) and the Colab worker notebook fetches and runs it, no form-filling in Colab. v1.9.0: Stage 4 now also carries tumour mRNA expression (cBioPortal z-scores + Human Protein Atlas cancer pTPM), normal-tissue expression for safety checks, and an honest dependency note (DepMap gates its API); the results inbox persists in Firestore when the project database exists; the page is served no-store so updates can never stick in your browser cache. v1.8.0: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
+<footer>Complete Edition v1.13.0 — NEW: Step 1 is easy now — one-tap presets (MSLN screen · CLDN18 screen · knockdown), a custom job needs only kind + gene + drug names, and an empty SEND is refused so a good job can never be wiped by accident. v1.12.0: isoform names resolve (CLDN18.2 finds CLDN18) and a failed live lookup now explains itself in Stages 1–2 instead of failing silently. v1.11.0: Stage 5 redesigned around the job workflow (Step 1 set job · Step 2 run · Step 3 live results with a progress bar), buttons spaced full-width, results auto-refresh every 15 s, and the Report step stays locked until the current job finishes. v1.10.0: universal Colab jobs — Stage 5 sets any experiment (any gene, any drugs, SMILES auto-filled from PubChem) and the Colab worker notebook fetches and runs it, no form-filling in Colab. v1.9.0: Stage 4 now also carries tumour mRNA expression (cBioPortal z-scores + Human Protein Atlas cancer pTPM), normal-tissue expression for safety checks, and an honest dependency note (DepMap gates its API); the results inbox persists in Firestore when the project database exists; the page is served no-store so updates can never stick in your browser cache. v1.8.0: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
 
 <script>
 let cur=0,ran=false;const R={};
@@ -374,9 +379,21 @@ const MSLN_SCREEN_NAMES=['Panobinostat','Vorinostat','Romidepsin','Decitabine','
 function fillMslnScreen(){
   document.getElementById('j-type').value='drug_screen';
   document.getElementById('j-watch').value='MSLN';
-  document.getElementById('j-drugs').value=MSLN_SCREEN_NAMES.map(n=>n+' | | 1.0').join('\n');
+  document.getElementById('j-drugs').value=MSLN_SCREEN_NAMES.join('\n');
   document.getElementById('j-cells').value='0,1,2';
   document.getElementById('job-msg').textContent='Preset filled — press SEND JOB. SMILES will be fetched from PubChem automatically.';
+}
+function fillCldnScreen(){
+  document.getElementById('j-type').value='drug_screen';
+  document.getElementById('j-watch').value='CLDN18';
+  document.getElementById('j-drugs').value=MSLN_SCREEN_NAMES.join('\n');
+  document.getElementById('job-msg').textContent='CLDN18 preset filled — press SEND JOB.';
+}
+function fillKnockdown(){
+  document.getElementById('j-type').value='knockdown';
+  document.getElementById('j-drugs').value='';
+  document.getElementById('job-msg').textContent='Knockdown mode: put the gene to knock down in box 2 (WHICH GENE), leave the drugs box empty, then press SEND JOB.';
+  document.getElementById('j-watch').focus();
 }
 function jobSummary(j){
   if(!j)return 'No job set.';
@@ -391,7 +408,7 @@ async function loadJob(){
     document.getElementById('j-watch').value=j.watch_gene||'';
     document.getElementById('j-kd').value=j.knockdown_gene||'';
     document.getElementById('j-cells').value=(j.cells||[0,1,2]).join(',');
-    document.getElementById('j-drugs').value=(j.drugs||[]).map(d=>d.name+' | '+(d.smiles||'')+' | '+(d.concentration_um||1.0)).join('\n');
+    document.getElementById('j-drugs').value=(j.drugs||[]).map(d=>d.name).join('\n');
   }catch(e){el.textContent='Could not load the current job (backend only — this panel works on the Cloud Run site).'}
 }
 async function smilesFor(name){
@@ -410,9 +427,11 @@ async function sendJob(){
       if(!smiles){msg.textContent='Fetching SMILES for '+name+' from PubChem…';smiles=await smilesFor(name)}
       drugs.push({name:name,smiles:smiles,concentration_um:conc});
     }
-    const job={type:type,watch_gene:document.getElementById('j-watch').value.trim().toUpperCase(),
+    if(type!=='knockdown'&&drugs.length===0){msg.textContent='⚠️ No drugs listed — type at least one drug name in box 3, or tap a PRESET above. (Nothing was sent, so your current job is safe.)';return}
+    const geneVal=document.getElementById('j-watch').value.trim().toUpperCase();
+    const job={type:type,watch_gene:geneVal,
       drugs:(type==='knockdown'?[]:(type==='single_drug'?drugs.slice(0,1):drugs)),
-      knockdown_gene:document.getElementById('j-kd').value.trim().toUpperCase(),
+      knockdown_gene:(type==='knockdown'?geneVal:document.getElementById('j-kd').value.trim().toUpperCase()),
       cells:document.getElementById('j-cells').value.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x))};
     const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
     const d=await r.json();
