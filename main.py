@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.9.0")
+app = FastAPI(title="ClooLab Oncology", version="1.10.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -57,7 +57,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.9.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.10.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -401,6 +401,80 @@ async def get_results():
         if stored:
             RESULTS.extend(stored)
     return {"results": RESULTS}
+
+
+# ---- Universal experiment job (website -> Colab worker) ----
+# The website's Stage 5 sets ONE current job; the Colab worker notebook
+# fetches it on Run-all, executes it (any gene, any drugs), and posts the
+# results back to /api/results. Persisted to Firestore when available.
+DEFAULT_JOB = {
+    "type": "drug_screen",
+    "watch_gene": "MSLN",
+    "drugs": [
+        {"name": "Panobinostat", "smiles": "CC1=C(C2=CC=CC=C2N1)CCNCC3=CC=C(C=C3)/C=C/C(=O)NO", "concentration_um": 1.0},
+        {"name": "Vorinostat", "smiles": "C1=CC=C(C=C1)NC(=O)CCCCCCC(=O)NO", "concentration_um": 1.0},
+        {"name": "Romidepsin", "smiles": "C/C=C\\1/C(=O)N[C@H](C(=O)O[C@H]\\2CC(=O)N[C@@H](C(=O)N[C@H](CSSCC/C=C2)C(=O)N1)C(C)C)C(C)C", "concentration_um": 1.0},
+        {"name": "Decitabine", "smiles": "C1[C@@H]([C@H](O[C@H]1N2C=NC(=NC2=O)N)CO)O", "concentration_um": 1.0},
+        {"name": "Entinostat", "smiles": "C1=CC=C(C=C(C=C1)N)NC(=O)C2=CC=C(C=C2)CNC(=O)OCC3=CN=CC=C3", "concentration_um": 1.0},
+        {"name": "NVP-BHG712", "smiles": "CC1=C(C=C(C=C1)C(=O)NC2=CC=CC(=C2)C(F)(F)F)NC3=C4C=NN(C4=NC(=N3)C5=CN=CC=C5)C", "concentration_um": 1.0},
+    ],
+    "knockdown_gene": "",
+    "cells": [0, 1, 2],
+    "updated": 0,
+}
+JOB_MEM = None
+
+
+async def _fs_job_save(job: dict):
+    try:
+        project, token = await _fs_client()
+        url = (f"https://firestore.googleapis.com/v1/projects/{project}"
+               f"/databases/(default)/documents/cloolab_jobs/current")
+        body = {"fields": {"job": {"stringValue": json.dumps(job)},
+                           "updated": {"integerValue": str(job.get("updated", 0))}}}
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            await c.patch(url, json=body, headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        pass
+
+
+async def _fs_job_load():
+    try:
+        project, token = await _fs_client()
+        url = (f"https://firestore.googleapis.com/v1/projects/{project}"
+               f"/databases/(default)/documents/cloolab_jobs/current")
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            r = await c.get(url, headers={"Authorization": f"Bearer {token}"})
+            f = (r.json().get("fields") or {})
+            if "job" in f:
+                return json.loads(f["job"]["stringValue"])
+    except Exception:
+        pass
+    return None
+
+
+@app.get("/api/job")
+async def get_job():
+    global JOB_MEM
+    if JOB_MEM is None:
+        JOB_MEM = await _fs_job_load() or dict(DEFAULT_JOB)
+    return JOB_MEM
+
+
+@app.post("/api/job")
+async def post_job(payload: dict):
+    global JOB_MEM
+    job = {
+        "type": payload.get("type") or "drug_screen",
+        "watch_gene": (payload.get("watch_gene") or "").upper(),
+        "drugs": payload.get("drugs") or [],
+        "knockdown_gene": (payload.get("knockdown_gene") or "").upper(),
+        "cells": payload.get("cells") or [0, 1, 2],
+        "updated": int(time.time()),
+    }
+    JOB_MEM = job
+    await _fs_job_save(job)
+    return {"status": "job_set", "job": job}
 
 
 @app.get("/")
