@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.7.0")
+app = FastAPI(title="ClooLab Oncology", version="1.8.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -57,7 +57,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.7.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.8.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -83,14 +83,32 @@ async def specimen(query: str):
             gene = j["genes"][0]["geneName"]["value"]
         except Exception:
             pass
+        gene = gene or key
+        function_text = None
+        try:
+            texts = []
+            for c in j.get("comments", []):
+                if c.get("commentType") == "FUNCTION":
+                    for t in c.get("texts", []):
+                        if t.get("value"):
+                            texts.append(t["value"])
+            if texts:
+                function_text = " ".join(
+                    t if t.rstrip().endswith((".", ";")) else t.rstrip() + "." for t in texts
+                )[:400]
+        except Exception:
+            pass
         data = {
-            "gene": gene or key,
+            "gene": gene,
             "accession": acc,
             "name": name,
             "organism": j.get("organism", {}).get("scientificName"),
             "length": (j.get("sequence") or {}).get("length"),
+            "function": function_text,
             "uniprot_url": f"https://www.uniprot.org/uniprotkb/{acc}/entry",
             "structure": None,
+            "network": None,
+            "cohorts": None,
         }
         r2 = await client.get(f"https://alphafold.ebi.ac.uk/api/prediction/{acc}", timeout=15)
         if r2.status_code == 200:
@@ -106,6 +124,87 @@ async def specimen(query: str):
                     "very_low_pct": round(m["fractionPlddtVeryLow"] * 100),
                     "alphafold_url": f"https://alphafold.ebi.ac.uk/entry/{acc}",
                 }
+                # Low-confidence residue ranges from the model's own PDB B-factors (pLDDT < 50)
+                try:
+                    rp = await client.get(m["pdbUrl"], timeout=30)
+                    if rp.status_code == 200:
+                        res = {}
+                        for line in rp.text.splitlines():
+                            if line.startswith("ATOM"):
+                                try:
+                                    res[int(line[22:26])] = float(line[60:66])
+                                except Exception:
+                                    pass
+                        ranges = []
+                        for rn in sorted(r for r, b in res.items() if b < 50):
+                            if ranges and rn == ranges[-1][1] + 1:
+                                ranges[-1][1] = rn
+                            else:
+                                ranges.append([rn, rn])
+                        data["structure"]["low_ranges"] = [
+                            f"{a}–{b}" if a != b else f"{a}" for a, b in ranges[:8]
+                        ]
+                        data["structure"]["low_residues"] = sum(1 for b in res.values() if b < 50)
+                        data["structure"]["model_residues"] = len(res)
+                except Exception:
+                    pass
+        # STRING interaction partners (top by combined score)
+        try:
+            rs = await client.get(
+                "https://string-db.org/api/json/network",
+                params={"identifiers": gene, "species": 9606, "required_score": 400},
+                timeout=20,
+            )
+            if rs.status_code == 200:
+                partners = {}
+                for e in rs.json():
+                    other = e["preferredName_B"] if e["preferredName_A"] == gene else e["preferredName_A"]
+                    if other != gene:
+                        partners[other] = max(partners.get(other, 0.0), float(e["score"]))
+                data["network"] = [
+                    {"gene": g, "score": round(s, 3)}
+                    for g, s in sorted(partners.items(), key=lambda kv: -kv[1])[:8]
+                ]
+        except Exception:
+            pass
+        # cBioPortal mutation frequencies in named cohorts (real counts, GET API)
+        try:
+            rg = await client.get(f"https://www.cbioportal.org/api/genes/{gene}", timeout=20)
+            if rg.status_code == 200:
+                entrez = rg.json().get("entrezGeneId")
+                if entrez:
+                    cohorts = []
+                    for study in (
+                        "msk_impact_2017",
+                        "paad_tcga_pan_can_atlas_2018",
+                        "meso_tcga_pan_can_atlas_2018",
+                        "ov_tcga_pan_can_atlas_2018",
+                    ):
+                        try:
+                            rsl = await client.get(
+                                f"https://www.cbioportal.org/api/sample-lists/{study}_all", timeout=20
+                            )
+                            total = rsl.json().get("sampleCount")
+                            rm = await client.get(
+                                f"https://www.cbioportal.org/api/molecular-profiles/{study}_mutations/mutations",
+                                params={"sampleListId": f"{study}_all", "entrezGeneId": entrez},
+                                timeout=20,
+                            )
+                            muts = rm.json()
+                            mutated = len({x["sampleId"] for x in muts})
+                            if total:
+                                cohorts.append({
+                                    "study": study,
+                                    "profiled": total,
+                                    "mutated_samples": mutated,
+                                    "pct": round(100.0 * mutated / total, 2),
+                                })
+                        except Exception:
+                            continue
+                    if cohorts:
+                        data["cohorts"] = cohorts
+        except Exception:
+            pass
     _cache[key] = (now, data)
     return data
 

@@ -175,7 +175,7 @@ body.easy-on .easyline{display:block}
 
 <section class="page printable" id="p5">
  <div class="stagehead"><h2>FINAL — EXPERIMENT REPORT</h2><span>FORM DL-REC-01</span></div>
- <div class="exportbar"><button onclick="window.print()">EXPORT REPORT AS PDF</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
+ <div class="exportbar"><button onclick="exportReport()">EXPORT REPORT AS PDF</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
  <div class="record"><h2>EXPERIMENT REPORT — DRY LAB ANALYSIS</h2><div class="rmeta">LUCAS COMPUTATIONAL ONCOLOGY LABORATORY · FORM DL-REC-01 · SOP-DL-001 REV 1.3 · RESEARCH USE ONLY</div>
  <table>
   <tr><td class="k">QUESTION</td><td id="r-q">—</td></tr>
@@ -203,12 +203,12 @@ body.easy-on .easyline{display:block}
 
 <div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
-<footer>Complete Edition v1.5.3 — all convenience features in: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
+<footer>Complete Edition v1.8.0 — NEW: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
 
 <script>
 let cur=0,ran=false;const R={};
 const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
-function go(n){cur=Math.max(0,Math.min(pages.length-1,n));tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
+function go(n){cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
 async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
 tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();go(n)});
 function fillLocal(key){
@@ -224,7 +224,7 @@ function fillLocal(key){
  document.getElementById('r-s2').textContent='AlphaFold model AF-'+id+'-F1, mean pLDDT '+L.plddt.toFixed(1)+'. '+frac;
  document.getElementById('r-s3').textContent='STRING interaction network retrieved for '+gene+' (human, 9606).';
  document.getElementById('r-s4').textContent='Cohort repository retrieved: cBioPortal patient tumours and DepMap CRISPR dependency records (Chronos) for '+gene+'.';
- document.getElementById('r-conc').textContent='Stages 1–4 complete for '+gene+'. Proceed to Stage 5 to run a perturbation programme.';
+ buildConclusion();enrich(gene,id);
  ran=true;
 }
 async function run(){
@@ -245,7 +245,7 @@ async function run(){
  s4.innerHTML='<span class="kv">RETRIEVAL COMPLETE</span><br>Shelf A — Patient tumours (cBioPortal): 100,000+ samples, ~300 studies<br>Shelf B — Dependencies (DepMap): CRISPR Chronos, by lineage<br><br><b style="color:#fff">'+gene+' — cohort record</b><br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';
  document.getElementById('r-spec').textContent=gene+' ('+id+')';
  document.getElementById('r-s1').textContent=R.s1;document.getElementById('r-s2').textContent=R.s2;document.getElementById('r-s3').textContent=R.s3;document.getElementById('r-s4').textContent=R.s4;
- document.getElementById('r-conc').textContent='Stages 1–4 complete for '+gene+'. Proceed to Stage 5 to run a perturbation programme; the conclusion is finalised in the project file (see Project 001 template).';
+ buildConclusion();enrich(gene,id);
  ran=true;
 }
 function incubate(){
@@ -254,7 +254,7 @@ function incubate(){
  const iv=setInterval(()=>{p+=20;var b=document.getElementById('incbar');if(b)b.style.width=p+'%';if(p>=100){clearInterval(iv);tabs[4].classList.add('done');
   let txt;if(g==='GPNMB'){txt='Verified stored run (Project 001): 19,880 knockdowns + 15,000 compounds screened; 5 advanced to laboratory testing; NVP-BHG712 raised surface GPNMB in all 3 thyroid lines, CAR T killing enhanced in 2 of 3. Classification: LAB-VERIFIED IN PART.';out.innerHTML='<b>Programme complete — '+g+'</b><br>'+txt}
   else{txt='Protocol "'+n+'" ('+t+') prepared for '+g+'. In the backend build this programme executes on CellGemma (Colab GPU) and the ranked response is reported here. No stored result on file.';out.innerHTML='<b>Programme complete — '+g+'</b><br>'+txt}
-  document.getElementById('r-s5').textContent=txt;
+  document.getElementById('r-s5').textContent=txt;fetchResults();
  }},350);
 }
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
@@ -310,6 +310,23 @@ async function compare(){
  cmpV.innerHTML='<b>Verdict:</b> '+v;
 }
 
+function fmtCohorts(c){return c.map(x=>x.study+': '+x.mutated_samples+' of '+x.profiled+' samples mutated ('+x.pct+'%)').join(' · ')}
+function buildConclusion(){
+  const g=window._geneNow||'—';const el=document.getElementById('r-conc');if(!el)return;
+  if(window._cg){const x=window._cg.x;el.textContent='Stages 1–5 complete for '+g+'. Newest CellGemma result ('+(x.perturbation||'perturbation')+', '+(x.cell_line||'cell line')+'): '+(x.verdict||'')+' Top up: '+(window._cg.up||'—')+'. Top down: '+(window._cg.dn||'—')+'. Hypothesis, risk flags and the next laboratory test are finalised in the project file.'}
+  else{el.textContent='Stages 1–4 complete for '+g+'. Stage 5: no CellGemma result in the inbox yet — when one arrives it is fetched automatically into this report.'}
+}
+async function exportReport(){await fetchResults();window.print()}
+async function enrich(gene,id){
+  try{
+    const r=await fetch('/api/specimen/'+encodeURIComponent(gene));if(!r.ok)return;const d=await r.json();
+    if(d.function){s1.innerHTML+='<br><span class="kv">Function: '+d.function+'</span>';const c=document.getElementById('r-s1');if(c)c.textContent+=' Function: '+d.function}
+    const st=d.structure||{};
+    if(st.low_ranges&&st.low_ranges.length){const lt='Low-confidence residues (pLDDT < 50, model numbering): '+st.low_ranges.join(', ')+' — '+st.low_residues+' of '+st.model_residues+' residues. Treat those stretches as shape unknown, often disordered.';s2.innerHTML+='<br><span class="kv">'+lt+'</span>';const c=document.getElementById('r-s2');if(c)c.textContent+=' '+lt}
+    if(d.network&&d.network.length){const nt=d.network.map(x=>x.gene+' '+x.score.toFixed(3)).join(', ');s3.innerHTML+='<div style="margin-top:6px"><b>Top STRING partners (score):</b> '+nt+'</div>';const c=document.getElementById('r-s3');if(c)c.textContent='STRING partners for '+gene+' (human, 9606), top by combined score: '+nt+'. Scores are database associations, not proof of direct binding.'}
+    if(d.cohorts&&d.cohorts.length){const ct=fmtCohorts(d.cohorts);s4.innerHTML='<span class="kv">REAL COHORT NUMBERS — cBioPortal mutation frequency for '+gene+'</span><br>'+ct.replace(/ · /g,'<br>')+'<br><br>Note: a gene can drive cancer by overexpression without being mutated — check the expression view in the prepared record.<br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';const c=document.getElementById('r-s4');if(c)c.textContent='cBioPortal mutation frequency for '+gene+' (real counts, fetched live): '+ct+'. A gene can drive cancer by overexpression without mutation.'}
+  }catch(e){}
+}
 async function fetchResults(){
   const box=document.getElementById('cg-results');
   box.innerHTML='Fetching from the lab server…';
@@ -320,8 +337,10 @@ async function fetchResults(){
     const when=new Date(e.received*1000).toLocaleString();
     const up=(x.top_up||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
     const dn=(x.top_down||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
-    box.innerHTML='<b>Latest CellGemma result</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+'<br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—');
-    const cell=document.getElementById('r-s5'); if(cell) cell.textContent='CellGemma result received '+when+': '+(x.perturbation||'')+' — UP: '+(up||'—')+' · DOWN: '+(dn||'—');
+    window._cg={x:x,when:when,up:up,dn:dn};
+    box.innerHTML='<b>Latest CellGemma result — auto-fetched</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+' · Cell line: '+(x.cell_line||'—')+'<br><b>Verdict: '+(x.verdict||'—')+'</b><br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—');
+    const cell=document.getElementById('r-s5'); if(cell) cell.textContent='CellGemma result received '+when+': '+(x.perturbation||'')+' · Cell line: '+(x.cell_line||'—')+' · Verdict: '+(x.verdict||'—')+' — UP: '+(up||'—')+' · DOWN: '+(dn||'—');
+    buildConclusion();
   }catch(err){box.innerHTML='Could not reach /api/results — this works on the Cloud Run site (the GitHub Pages mirror has no server).'}
 }
 function rerunStage(n){if(n===4){incubate()}else if(n===6){compare()}else{run()}}
