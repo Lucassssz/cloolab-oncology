@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.8.0")
+app = FastAPI(title="ClooLab Oncology", version="1.9.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -57,7 +57,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.8.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.9.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -109,6 +109,11 @@ async def specimen(query: str):
             "structure": None,
             "network": None,
             "cohorts": None,
+            "expression_cancer": None,
+            "expression_cohorts": None,
+            "normal_tissue": None,
+            "dependency": None,
+            "dependency_note": None,
         }
         r2 = await client.get(f"https://alphafold.ebi.ac.uk/api/prediction/{acc}", timeout=15)
         if r2.status_code == 200:
@@ -148,6 +153,77 @@ async def specimen(query: str):
                         data["structure"]["model_residues"] = len(res)
                 except Exception:
                     pass
+        # Expression: Human Protein Atlas (cancer pTPM + normal tissue) via Ensembl gene id
+        try:
+            ensg = None
+            for x in j.get("uniProtKBCrossReferences", []):
+                if x.get("database") == "Ensembl":
+                    tid = x.get("id", "")
+                    if tid.startswith("ENST"):
+                        re_ = await client.get(
+                            f"https://rest.ensembl.org/lookup/id/{tid.split('.')[0]}",
+                            headers={"Content-Type": "application/json"}, timeout=15,
+                        )
+                        if re_.status_code == 200:
+                            ensg = re_.json().get("Parent")
+                        break
+            if ensg:
+                rh = await client.get(f"https://www.proteinatlas.org/{ensg}.json", timeout=25)
+                if rh.status_code == 200:
+                    hj = rh.json()
+                    canc = hj.get("RNA cancer specific pTPM") or {}
+                    data["expression_cancer"] = [
+                        {"cancer": k, "ptpm": float(v)}
+                        for k, v in sorted(canc.items(), key=lambda kv: -float(kv[1]))[:4]
+                    ]
+                    tiss = hj.get("RNA tissue specific nTPM") or {}
+                    data["normal_tissue"] = {
+                        "specificity": hj.get("RNA tissue specificity"),
+                        "top": [
+                            {"tissue": k, "ntpm": float(v)}
+                            for k, v in sorted(tiss.items(), key=lambda kv: -float(kv[1]))[:4]
+                        ],
+                        "enriched_cell_types": (hj.get("RNA tissue cell type enrichment") or [])[:4],
+                    }
+        except Exception:
+            pass
+        # Expression: cBioPortal mRNA z-scores (median + % of samples high) in the TCGA cohorts
+        try:
+            if True:
+                rg2 = await client.get(f"https://www.cbioportal.org/api/genes/{gene}", timeout=20)
+                entrez2 = rg2.json().get("entrezGeneId") if rg2.status_code == 200 else None
+                if entrez2:
+                    expr = []
+                    for study in ("paad_tcga_pan_can_atlas_2018", "meso_tcga_pan_can_atlas_2018", "ov_tcga_pan_can_atlas_2018"):
+                        try:
+                            rx = await client.get(
+                                f"https://www.cbioportal.org/api/molecular-profiles/{study}_rna_seq_v2_mrna_median_Zscores/molecular-data",
+                                params={"sampleListId": f"{study}_all", "entrezGeneId": entrez2},
+                                timeout=25,
+                            )
+                            vals = sorted(float(x["value"]) for x in rx.json())
+                            if vals:
+                                n = len(vals)
+                                median = vals[n // 2] if n % 2 else (vals[n // 2 - 1] + vals[n // 2]) / 2
+                                expr.append({
+                                    "study": study, "samples": n,
+                                    "median_z": round(median, 2),
+                                    "pct_high": round(100.0 * sum(1 for v in vals if v > 1) / n, 1),
+                                })
+                        except Exception:
+                            continue
+                    if expr:
+                        data["expression_cohorts"] = expr
+        except Exception:
+            pass
+        # Dependency: DepMap/Project Score gate their data APIs behind a bot check
+        # (verified 2026-12-03) — no honest automated route exists; say so, never invent a score.
+        data["dependency"] = None
+        data["dependency_note"] = (
+            "CRISPR dependency (Chronos/Project Score): DepMap and Sanger CMP gate their data "
+            "endpoints behind a bot check, so no verified score can be pulled automatically. "
+            "Use the DepMap record link for the manual value."
+        )
         # STRING interaction partners (top by combined score)
         try:
             rs = await client.get(
@@ -245,29 +321,93 @@ async def incubate(req: IncubateRequest):
 
 
 # ---- CellGemma results inbox (notebook -> backend -> website) ----
+# v1.9.0: persisted to Firestore when the database exists in the project
+# (Cloud Run reaches it via the metadata server identity). Any failure —
+# no database, no metadata server (local runs) — falls back to memory only,
+# exactly the v1.7/1.8 behaviour. Nothing is ever lost silently on POST:
+# the entry always lands in memory for this instance.
 RESULTS: list = []
+_fs = {"token": None, "project": None, "expires": 0.0}
+
+
+async def _fs_client():
+    now = time.time()
+    if _fs["token"] and now < _fs["expires"]:
+        return _fs["project"], _fs["token"]
+    async with httpx.AsyncClient(trust_env=False, timeout=5) as c:
+        hdr = {"Metadata-Flavor": "Google"}
+        base = "http://metadata.google.internal/computeMetadata/v1"
+        rp = await c.get(f"{base}/project/project-id", headers=hdr)
+        rt = await c.get(f"{base}/instance/service-accounts/default/token", headers=hdr)
+        _fs["project"] = rp.text.strip()
+        _fs["token"] = rt.json()["access_token"]
+        _fs["expires"] = now + 3000
+        return _fs["project"], _fs["token"]
+
+
+async def _fs_save(entry: dict):
+    try:
+        project, token = await _fs_client()
+        url = f"https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents/cloolab_results"
+        body = {"fields": {
+            "received": {"integerValue": str(entry["received"])},
+            "payload": {"stringValue": json.dumps(entry["result"])},
+        }}
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            await c.post(url, json=body, headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        pass
+
+
+async def _fs_load():
+    try:
+        project, token = await _fs_client()
+        url = f"https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents:runQuery"
+        body = {"structuredQuery": {
+            "from": [{"collectionId": "cloolab_results"}],
+            "orderBy": [{"field": {"fieldPath": "received"}, "direction": "DESCENDING"}],
+            "limit": 20,
+        }}
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            r = await c.post(url, json=body, headers={"Authorization": f"Bearer {token}"})
+            out = []
+            for row in r.json():
+                f = (row.get("document") or {}).get("fields") or {}
+                if "payload" in f:
+                    out.append({
+                        "received": int(f["received"]["integerValue"]),
+                        "result": json.loads(f["payload"]["stringValue"]),
+                    })
+            return out
+    except Exception:
+        return []
 
 
 @app.post("/api/results")
 async def post_result(payload: dict):
-    """Receive a prediction result pushed from the Colab notebook."""
+    """Receive a prediction result pushed from the Colab notebook or Doraemon."""
     import time as _t
     entry = {"received": int(_t.time()), "result": payload}
     RESULTS.insert(0, entry)
     del RESULTS[20:]
+    await _fs_save(entry)
     return {"status": "stored", "count": len(RESULTS)}
 
 
 @app.get("/api/results")
 async def get_results():
+    if not RESULTS:
+        stored = await _fs_load()
+        if stored:
+            RESULTS.extend(stored)
     return {"results": RESULTS}
 
 
 @app.get("/")
 async def index():
-    return FileResponse(BASE / "index.html")
+    return FileResponse(BASE / "index.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/index.html")
 async def index_html():
-    return FileResponse(BASE / "index.html")
+    return FileResponse(BASE / "index.html", headers={"Cache-Control": "no-store"})
