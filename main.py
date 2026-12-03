@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.11.0")
+app = FastAPI(title="ClooLab Oncology", version="1.12.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -52,12 +52,15 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
             results = r.json().get("results", [])
             if results:
                 return results[0]["primaryAccession"]
-    raise HTTPException(status_code=404, detail=f"Could not resolve '{query}' to a human UniProt accession.")
+    m = re.match(r"^(.+?)\.\d+$", query.strip())
+    if m:  # isoform-style names: CLDN18.2 -> CLDN18
+        return await resolve_accession(client, m.group(1))
+    raise HTTPException(status_code=404, detail=f"Could not resolve '{query}' to a human UniProt accession. Try the plain gene symbol (e.g. CLDN18 instead of CLDN18.2).")
 
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.11.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.12.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
