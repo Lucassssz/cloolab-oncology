@@ -146,7 +146,7 @@ body.easy-on .easyline{display:block}
 
 <section class="page active" id="p0">
  <div class="stagehead"><h2>STAGE 1 — SPECIMEN INTAKE &amp; IDENTIFICATION</h2><span>UNIPROT · SEQUENCER SQ-100</span></div>
- <div class="accession"><label>SPECIMEN — TYPE A GENE NAME (GPNMB) OR UNIPROT ID (Q14956)</label><input id="uid" value="GPNMB" onkeydown="if(event.key==='Enter')run()"><input class="qinput" id="qtext" placeholder="Your research question (optional) — e.g. Can we raise this target so CAR T cells can see it?"><div class="barcode"></div><div class="bcnum">ACC-2026-1202 · HUMAN · ROUTINE</div>
+ <div class="accession"><label>SPECIMEN — TYPE A GENE NAME OR UNIPROT ID</label><input id="uid" value="" placeholder="e.g. TP53" onkeydown="if(event.key==='Enter')run()"><input class="qinput" id="qtext" placeholder="Your research question (optional) — e.g. Can we raise this target so CAR T cells can see it?"><div class="barcode"></div><div class="bcnum">ACC-2026-1202 · HUMAN · ROUTINE</div>
  <div class="chips"><button class="chip" onclick="applyTemplate(0)">🎯 Raise THIS protein for CAR T</button><button class="chip" onclick="applyTemplate(1)">🧪 Drug combo on THIS protein — beat the sum?</button><button class="chip" onclick="applyTemplate(2)">🔌 Knock out THIS gene — what breaks?</button><button class="chip" onclick="applyTemplate(3)">🧬 Is THIS gene overactive in tumours?</button></div>
  <button class="autobtn" style="background:linear-gradient(90deg,#2ee6a8,#38c8ff);color:#08222b" onclick="run().then(()=>go(1))">▶ RUN STAGE 1 NOW</button>
  <button class="autobtn" onclick="autoRun()">⏩ AUTO-RUN ALL STAGES</button>
@@ -183,7 +183,7 @@ body.easy-on .easyline{display:block}
   <div style="border-top:1px dashed #2a4a55;padding-top:8px">
   <p style="margin:4px 0"><b>Or make your own</b> — only three things:</p>
   <label>1 · WHAT KIND?</label><select id="j-type"><option value="drug_screen">Drug screen (a list of drugs)</option><option value="single_drug">Single drug</option><option value="knockdown">Gene knockdown</option></select>
-  <label>2 · WHICH GENE?</label><input id="j-watch" value="MSLN">
+  <label>2 · WHICH GENE?</label><input id="j-watch" value="" placeholder="e.g. TP53">
   <label>3 · WHICH DRUGS? — names only, one per line. Nothing else needed: the chemical codes (SMILES) are fetched for you, dose is 1 µM, cells 0·1·2.</label><textarea id="j-drugs" rows="5" placeholder="Panobinostat&#10;Vorinostat&#10;Romidepsin" style="width:100%;background:#0d2733;color:#e8f6ff;border:1px solid #2a4a55;border-radius:4px"></textarea>
   <input type="hidden" id="j-kd" value="">
   <input type="hidden" id="j-cells" value="0,1,2">
@@ -194,10 +194,10 @@ body.easy-on .easyline{display:block}
  <div class="s5card">
   <h4>▶ STEP 2 · RUN IT</h4>
   <p style="margin:4px 0"><b>Main route — Colab worker:</b> open the worker notebook, set T4 GPU, press <b>Run all</b>. It downloads the job from Step 1, runs it, and the results stream into Step 3 below by themselves.</p>
-  <a href="https://colab.research.google.com/github/Lucassssz/cloolab-oncology/blob/main/notebooks/cellgemma_worker.ipynb" target="_blank" rel="noopener"><button class="s5btn">🧬 OPEN THE COLAB WORKER NOTEBOOK ↗</button></a>
+  <a href="https://colab.research.google.com/github/Lucassssz/cloolab-oncology/blob/main/notebooks/cellgemma_worker_v7.ipynb" target="_blank" rel="noopener"><button class="s5btn">🧬 OPEN THE COLAB WORKER NOTEBOOK ↗</button></a>
   <p style="margin:4px 0">This opens <b>your worker notebook itself</b> (not the Colab homepage): set the runtime to T4 GPU, then Run all — it fetches the job from Step 1 by itself.</p>
   <div style="border-top:1px dashed #2a4a55;margin-top:12px;padding-top:10px">
-   <p style="margin:4px 0"><b>Side route — local programme</b> (stored GPNMB result / programme preparation only, no new CellGemma run):</p>
+   <p style="margin:4px 0"><b>Side route — local programme</b> (programme preparation only — real CellGemma runs happen in the Colab worker):</p>
    <label>PERTURBATION CLASS</label><select id="ptype"><option>Small-molecule drug</option><option>CRISPR knockdown</option><option>Cytokine</option></select>
    <label>CANDIDATE / PROTOCOL</label><input id="pname" value="Screen 15,000 compounds">
    <label>PROGRAMME</label><select id="ptime"><option>Virtual screen — full run</option><option>Virtual screen — quick scan</option></select>
@@ -246,7 +246,7 @@ body.easy-on .easyline{display:block}
 
 <div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
-<footer>Complete Edition v1.15.0 — NEW: universal presets (epigenetic screen and single-drug test work for ANY gene — type the gene in box 2), replacing the gene-specific MSLN/CLDN18 preset buttons. v1.14.0: the Colab button opens your worker notebook directly (hosted in the repo), ready to Run all — no Colab homepage, no uploading. v1.13.0: Step 1 is easy now — one-tap presets (MSLN screen · CLDN18 screen · knockdown), a custom job needs only kind + gene + drug names, and an empty SEND is refused so a good job can never be wiped by accident. v1.12.0: isoform names resolve (CLDN18.2 finds CLDN18) and a failed live lookup now explains itself in Stages 1–2 instead of failing silently. v1.11.0: Stage 5 redesigned around the job workflow (Step 1 set job · Step 2 run · Step 3 live results with a progress bar), buttons spaced full-width, results auto-refresh every 15 s, and the Report step stays locked until the current job finishes. v1.10.0: universal Colab jobs — Stage 5 sets any experiment (any gene, any drugs, SMILES auto-filled from PubChem) and the Colab worker notebook fetches and runs it, no form-filling in Colab. v1.9.0: Stage 4 now also carries tumour mRNA expression (cBioPortal z-scores + Human Protein Atlas cancer pTPM), normal-tissue expression for safety checks, and an honest dependency note (DepMap gates its API); the results inbox persists in Firestore when the project database exists; the page is served no-store so updates can never stick in your browser cache. v1.8.0: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
+<footer>Complete Edition v1.17.0 — a universal dry-lab: type ANY gene and it is identified, folded, networked and checked against real cancer cohorts (UniProt · AlphaFold · STRING · cBioPortal · Human Protein Atlas); set ANY perturbation job in Stage 5 and the Colab worker runs CellGemma and returns the results. No protein is built in — proteins exist only as data you fetch. Playful Lab skin over professional records: staged pages, evidence stamps, PDF export.</footer>
 
 <script>
 let cur=0,ran=false;const R={};
@@ -271,7 +271,7 @@ function fillLocal(key){
  ran=true;
 }
 async function run(){
- const rawIn=document.getElementById('uid').value.trim()||'GPNMB';const _k=rawIn.toUpperCase();const _byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===_k);if(LOCAL[_k]){fillLocal(_k);return}if(_byId){fillLocal(_byId);return}s1.innerHTML='Resolving '+rawIn.toUpperCase()+' — finding its UniProt ID…';s2.innerHTML='Waiting for Stage 1…';const id=await resolveId(rawIn);let gene='—',name='—',plddt='—',frac='';
+ const rawIn=document.getElementById('uid').value.trim();if(!rawIn){s1.innerHTML='Type a gene name or UniProt ID above first.';return}const _k=rawIn.toUpperCase();const _byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===_k);if(LOCAL[_k]){fillLocal(_k);return}if(_byId){fillLocal(_byId);return}s1.innerHTML='Resolving '+rawIn.toUpperCase()+' — finding its UniProt ID…';s2.innerHTML='Waiting for Stage 1…';const id=await resolveId(rawIn);let gene='—',name='—',plddt='—',frac='';
  try{const r=await fetchT('https://rest.uniprot.org/uniprotkb/'+id+'?format=json');const j=await r.json();
   name=(j.proteinDescription&&j.proteinDescription.recommendedName)?j.proteinDescription.recommendedName.fullName.value:'Unnamed protein';gene=(j.genes&&j.genes[0]&&j.genes[0].geneName)?j.genes[0].geneName.value:id;
   R.s1=gene+' — '+name+'. '+j.primaryAccession+', '+j.organism.scientificName+', '+(j.sequence?j.sequence.length:'?')+' aa, reviewed (Swiss-Prot).';
@@ -292,11 +292,10 @@ async function run(){
  ran=true;
 }
 function incubate(){
- const g=window._geneNow||'GPNMB';const t=document.getElementById('ptype').value;const n=document.getElementById('pname').value;
+ const g=window._geneNow||'(no specimen loaded)';const t=document.getElementById('ptype').value;const n=document.getElementById('pname').value;
  const out=document.getElementById('incout');let p=0;out.innerHTML='Programme running — '+t+' on '+g+'…<div style="background:#17303a;border-radius:99px;height:8px;margin-top:8px"><div id="incbar" style="background:#e8a33d;height:8px;border-radius:99px;width:0%;transition:width .3s"></div></div>';
  const iv=setInterval(()=>{p+=20;var b=document.getElementById('incbar');if(b)b.style.width=p+'%';if(p>=100){clearInterval(iv);tabs[4].classList.add('done');
-  let txt;if(g==='GPNMB'){txt='Verified stored run (Project 001): 19,880 knockdowns + 15,000 compounds screened; 5 advanced to laboratory testing; NVP-BHG712 raised surface GPNMB in all 3 thyroid lines, CAR T killing enhanced in 2 of 3. Classification: LAB-VERIFIED IN PART.';out.innerHTML='<b>Programme complete — '+g+'</b><br>'+txt}
-  else{txt='Protocol "'+n+'" ('+t+') prepared for '+g+'. In the backend build this programme executes on CellGemma (Colab GPU) and the ranked response is reported here. No stored result on file.';out.innerHTML='<b>Programme complete — '+g+'</b><br>'+txt}
+  const txt='Protocol "'+n+'" ('+t+') prepared for '+g+'. Real CellGemma runs happen in the Colab worker (Step 2) — set the job in Step 1, Run all there, and the results land in Step 3.';out.innerHTML='<b>Programme prepared — '+g+'</b><br>'+txt
   document.getElementById('r-s5').textContent=txt;fetchResults();
  }},350);
 }
@@ -315,12 +314,12 @@ async function resolveId(raw){
  try{const r=await fetchT('https://rest.uniprot.org/uniprotkb/search?query='+encodeURIComponent('gene:'+raw+' AND organism_id:9606 AND reviewed:true')+'&fields=accession&size=1');const j=await r.json();if(j.results&&j.results.length)return j.results[0].primaryAccession}catch(e){}
  return up;
 }
-const SHELF=[['GPNMB','Q14956','#2ee6a8','Project 001'],['ALAD','P13716','#9a7bff','Project 002']];
+const SHELF=[];
 function renderShelf(){document.getElementById('shelf').innerHTML=SHELF.map((t,i)=>'<button class="tube" onclick="openTube('+i+')"><div class="glass" style="--tc:'+t[2]+'"></div><span>'+t[0]+'<br>'+t[3]+'</span></button>').join('')}
 function addTube(g,id){if(g&&g!=='—'&&!SHELF.some(t=>t[1]===id)){SHELF.push([g,id,'#38c8ff','Saved run']);renderShelf()}}
 function openTube(i){document.getElementById('uid').value=SHELF[i][1];ran=false;run().then(()=>go(1))}
 function geneSymbol(){
- const raw=document.getElementById('uid').value.trim().toUpperCase()||'GPNMB';
+ const raw=document.getElementById('uid').value.trim().toUpperCase();
  if(LOCAL[raw])return raw;
  const byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===raw);if(byId)return byId;
  return raw;
@@ -376,37 +375,7 @@ async function enrich(gene,id){
     if(d.cohorts&&d.cohorts.length){const ct=fmtCohorts(d.cohorts);s4.innerHTML='<span class="kv">REAL COHORT NUMBERS — cBioPortal mutation frequency for '+gene+'</span><br>'+ct.replace(/ · /g,'<br>')+'<br><br>Note: a gene can drive cancer by overexpression without being mutated — check the expression view in the prepared record.<br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';const c=document.getElementById('r-s4');if(c)c.textContent='cBioPortal mutation frequency for '+gene+' (real counts, fetched live): '+ct+'. A gene can drive cancer by overexpression without mutation.'}
   }catch(e){}
 }
-const MSLN_SCREEN_NAMES=['Panobinostat','Vorinostat','Romidepsin','Decitabine','Entinostat','NVP-BHG712'];
-function fillMslnScreen(){
-  document.getElementById('j-type').value='drug_screen';
-  document.getElementById('j-watch').value='MSLN';
-  document.getElementById('j-drugs').value=MSLN_SCREEN_NAMES.join('\n');
-  document.getElementById('j-cells').value='0,1,2';
-  document.getElementById('job-msg').textContent='Preset filled — press SEND JOB. SMILES will be fetched from PubChem automatically.';
-}
-function fillUniversalScreen(){
-  const g=document.getElementById('j-watch').value.trim();
-  document.getElementById('j-type').value='drug_screen';
-  document.getElementById('j-drugs').value=MSLN_SCREEN_NAMES.join('\n');
-  document.getElementById('job-msg').textContent=g?('Epigenetic screen filled — watching '+g.toUpperCase()+'. Press SEND JOB.'):'Epigenetic screen filled — now type YOUR gene in box 2, then press SEND JOB.';
-  if(!g)document.getElementById('j-watch').focus();
-}
-function fillSingleDrug(){
-  document.getElementById('j-type').value='single_drug';
-  document.getElementById('job-msg').textContent='Single-drug mode: the FIRST drug in box 3 will be tested against the gene in box 2. Press SEND JOB.';
-}
-function fillCldnScreen(){
-  document.getElementById('j-type').value='drug_screen';
-  document.getElementById('j-watch').value='CLDN18';
-  document.getElementById('j-drugs').value=MSLN_SCREEN_NAMES.join('\n');
-  document.getElementById('job-msg').textContent='CLDN18 preset filled — press SEND JOB.';
-}
-function fillKnockdown(){
-  document.getElementById('j-type').value='knockdown';
-  document.getElementById('j-drugs').value='';
-  document.getElementById('job-msg').textContent='Knockdown mode: put the gene to knock down in box 2 (WHICH GENE), leave the drugs box empty, then press SEND JOB.';
-  document.getElementById('j-watch').focus();
-}
+const SCREEN_DRUGS=['Panobinostat','Vorinostat','Romidepsin','Decitabine','Entinostat','NVP-BHG712'];
 function jobSummary(j){
   if(!j)return 'No job set.';
   if(j.type==='knockdown')return 'Current job: KNOCKDOWN of '+(j.knockdown_gene||'—')+', watching '+(j.watch_gene||j.knockdown_gene||'—')+', cells '+(j.cells||[]).join(',');
