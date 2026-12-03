@@ -168,6 +168,7 @@ body.easy-on .easyline{display:block}
   <label>CANDIDATE / PROTOCOL</label><input id="pname" value="Screen 15,000 compounds">
   <label>PROGRAMME</label><select id="ptime"><option>Virtual screen — full run</option><option>Virtual screen — quick scan</option></select>
   <button onclick="incubate()">START PROGRAMME</button>
+  <button onclick="fetchResults()">📥 FETCH CELLGEMMA RESULT</button><div id="cg-results" style="margin-top:8px"></div>
   <div id="incout" style="margin-top:9px">Unit idle. Results are reported here and copied to the final report.</div>
  </div><p class="easyline" id="e5">Easy words: this stage REHEARSES a poke in the computer — a drug or a gene knockout — and predicts how the cell answers, before any real lab work.</p></div>
 </section>
@@ -307,6 +308,21 @@ async function compare(){
  if(a.plddt!=='—'&&b.plddt!=='—'){const d=Math.abs(a.plddt-b.plddt).toFixed(1);v+=(a.plddt===b.plddt?'Structure confidence is equal.':((a.plddt>b.plddt?a.gene:b.gene)+' has the more confident predicted structure, by '+d+' pLDDT.'))}
  if(typeof a.len==='number'&&typeof b.len==='number')v+=' Size difference: '+Math.abs(a.len-b.len)+' aa.';
  cmpV.innerHTML='<b>Verdict:</b> '+v;
+}
+
+async function fetchResults(){
+  const box=document.getElementById('cg-results');
+  box.innerHTML='Fetching from the lab server…';
+  try{
+    const r=await fetch('/api/results'); const d=await r.json();
+    if(!d.results||!d.results.length){box.innerHTML='No CellGemma results received yet — run the Colab notebook and its send cell first.';return}
+    const e=d.results[0], x=e.result||{};
+    const when=new Date(e.received*1000).toLocaleString();
+    const up=(x.top_up||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
+    const dn=(x.top_down||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
+    box.innerHTML='<b>Latest CellGemma result</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+'<br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—');
+    const cell=document.getElementById('r-s5'); if(cell) cell.textContent='CellGemma result received '+when+': '+(x.perturbation||'')+' — UP: '+(up||'—')+' · DOWN: '+(dn||'—');
+  }catch(err){box.innerHTML='Could not reach /api/results — this works on the Cloud Run site (the GitHub Pages mirror has no server).'}
 }
 function rerunStage(n){if(n===4){incubate()}else if(n===6){compare()}else{run()}}
 document.querySelectorAll('.stagehead').forEach((el,i)=>{const b=document.createElement('button');b.className='rerun';b.textContent='↻ RERUN THIS STAGE';b.onclick=()=>rerunStage(i);el.appendChild(b)});

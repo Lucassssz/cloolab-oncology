@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.6.0")
+app = FastAPI(title="ClooLab Oncology", version="1.7.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -57,7 +57,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.6.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.7.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -143,6 +143,25 @@ async def incubate(req: IncubateRequest):
             "CellGemma GPU execution arrives in a later phase; no stored result on file for this gene."
         ),
     }
+
+
+# ---- CellGemma results inbox (notebook -> backend -> website) ----
+RESULTS: list = []
+
+
+@app.post("/api/results")
+async def post_result(payload: dict):
+    """Receive a prediction result pushed from the Colab notebook."""
+    import time as _t
+    entry = {"received": int(_t.time()), "result": payload}
+    RESULTS.insert(0, entry)
+    del RESULTS[20:]
+    return {"status": "stored", "count": len(RESULTS)}
+
+
+@app.get("/api/results")
+async def get_results():
+    return {"results": RESULTS}
 
 
 @app.get("/")
