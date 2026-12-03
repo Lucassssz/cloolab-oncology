@@ -121,6 +121,15 @@ body.easy-on .easyline{display:block}
 .rerun:hover{background:var(--teal);color:#04222b;transform:translateY(-1px)}
 .tab.active{color:#04222b!important}
 .tab.active small{color:#04505f!important;opacity:1;font-weight:700}
+</style><style>
+.s5card{border:1px solid #2a4a55;border-radius:10px;padding:12px 13px;margin:12px 0;background:rgba(255,255,255,.03)}
+.s5card h4{margin:0 0 8px;font-size:15px}
+.s5btn{display:block;width:100%;margin:8px 0;padding:11px 12px;font-size:15px;border-radius:8px;cursor:pointer}
+.s5btn.secondary{opacity:.85;font-size:13.5px}
+.pbar{background:#17303a;border-radius:99px;height:14px;overflow:hidden;margin:8px 0}
+.pbar>div{background:linear-gradient(90deg,#2ee6a8,#38c8ff);height:14px;border-radius:99px;width:0%;transition:width .6s}
+#gate-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#04222b;color:#fff;border:2px solid #e8a33d;border-radius:12px;padding:12px 16px;font-size:14.5px;z-index:999;max-width:88vw;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+#s5 label{margin-top:9px}
 </style></head><body class="easy-on">
 
 <div class="plate"><div><h1>🧬 <span class="grad">LUCAS DRY LAB</span> · COMPUTATIONAL ONCOLOGY</h1><div class="sub">DRY LAB SYSTEM · PLAYFUL LAB EDITION</div></div><div class="flasks"><div class="flask"><i></i><i></i><i></i></div><div class="flask f2"><i></i><i></i><i></i></div><div class="flask f3"><i></i><i></i><i></i></div></div><label class="switch"><input type="checkbox" id="easyToggle" checked onchange="document.body.classList.toggle('easy-on',this.checked)"> EASY WORDS</label><div class="meta">OPERATOR: L. LIM<br>SYSTEM REV: 1.5.6 · SOP-DL-001</div></div>
@@ -164,14 +173,8 @@ body.easy-on .easyline{display:block}
 <section class="page" id="p4">
  <div class="stagehead"><h2>STAGE 5 — PERTURBATION PROGRAMME</h2><span>CELLGEMMA · PERTURB PB-37 · 37.0°C</span></div>
  <div class="machine c5"><div class="mfr"><b>PERTURB PB-37</b><span>TEMP 37.0°C</span></div><div class="vents"></div><h3>Perturbation Unit</h3><p class="model">CONFIGURE AND RUN</p><p class="status"><span class="led"></span>AT TEMPERATURE</p><div class="screen" id="s5">
-  <label>PERTURBATION CLASS</label><select id="ptype"><option>Small-molecule drug</option><option>CRISPR knockdown</option><option>Cytokine</option></select>
-  <label>CANDIDATE / PROTOCOL</label><input id="pname" value="Screen 15,000 compounds">
-  <label>PROGRAMME</label><select id="ptime"><option>Virtual screen — full run</option><option>Virtual screen — quick scan</option></select>
-  <button onclick="incubate()">START PROGRAMME</button>
-  <button onclick="fetchResults()">📥 FETCH CELLGEMMA RESULT</button><div id="cg-results" style="margin-top:8px"></div>
-  <div id="incout" style="margin-top:9px">Unit idle. Results are reported here and copied to the final report.</div>
- <div style="margin-top:14px;border-top:1px solid #2a4a55;padding-top:10px">
-  <b>📋 COLAB JOB — UNIVERSAL EXPERIMENTS</b>
+ <div class="s5card">
+  <h4>📋 STEP 1 · SET THE JOB — UNIVERSAL EXPERIMENTS</h4>
   <p style="margin:4px 0">Set ANY experiment here (any gene, any drugs). The Colab worker notebook reads this job when you press Run all there, runs it, and sends the results back to this page. Nothing to fill in inside Colab.</p>
   <div id="job-current" style="margin:6px 0">Loading current job…</div>
   <label>EXPERIMENT TYPE</label><select id="j-type"><option value="drug_screen">Drug screen (a list of drugs)</option><option value="single_drug">Single drug</option><option value="knockdown">Gene knockdown</option></select>
@@ -179,9 +182,30 @@ body.easy-on .easyline{display:block}
   <label>DRUGS — one per line: Name | SMILES | µM &nbsp;(only the name is required — SMILES auto-fills from PubChem, µM defaults to 1.0)</label><textarea id="j-drugs" rows="5" style="width:100%;background:#0d2733;color:#e8f6ff;border:1px solid #2a4a55;border-radius:4px"></textarea>
   <label>KNOCKDOWN GENE (knockdown mode only)</label><input id="j-kd" value="">
   <label>CONTROL CELLS (comma list — more cells = stronger average)</label><input id="j-cells" value="0,1,2">
-  <button onclick="sendJob()">💾 SEND JOB TO COLAB WORKER</button>
-  <button onclick="fillMslnScreen()">↺ FILL THE MSLN SCREEN PRESET</button>
+  <button class="s5btn" onclick="sendJob()">💾 SEND JOB TO COLAB WORKER</button>
+  <button class="s5btn secondary" onclick="fillMslnScreen()">↺ FILL THE MSLN SCREEN PRESET</button>
   <div id="job-msg" style="margin-top:6px"></div>
+ </div>
+ <div class="s5card">
+  <h4>▶ STEP 2 · RUN IT</h4>
+  <p style="margin:4px 0"><b>Main route — Colab worker:</b> open the worker notebook, set T4 GPU, press <b>Run all</b>. It downloads the job from Step 1, runs it, and the results stream into Step 3 below by themselves.</p>
+  <a href="https://colab.research.google.com/" target="_blank" rel="noopener"><button class="s5btn">🧬 OPEN GOOGLE COLAB ↗</button></a>
+  <div style="border-top:1px dashed #2a4a55;margin-top:12px;padding-top:10px">
+   <p style="margin:4px 0"><b>Side route — local programme</b> (stored GPNMB result / programme preparation only, no new CellGemma run):</p>
+   <label>PERTURBATION CLASS</label><select id="ptype"><option>Small-molecule drug</option><option>CRISPR knockdown</option><option>Cytokine</option></select>
+   <label>CANDIDATE / PROTOCOL</label><input id="pname" value="Screen 15,000 compounds">
+   <label>PROGRAMME</label><select id="ptime"><option>Virtual screen — full run</option><option>Virtual screen — quick scan</option></select>
+   <button class="s5btn secondary" onclick="incubate()">START PROGRAMME</button>
+   <div id="incout" style="margin-top:9px">Unit idle. Results are reported here and copied to the final report.</div>
+  </div>
+ </div>
+ <div class="s5card">
+  <h4>📥 STEP 3 · RESULTS — LIVE PROGRESS</h4>
+  <div id="job-status">Waiting for the current job…</div>
+  <div class="pbar"><div id="job-progress-fill"></div></div>
+  <button class="s5btn" onclick="manualRefresh()">↻ REFRESH RESULTS NOW</button>
+  <div id="cg-results" style="margin-top:8px"></div>
+  <p style="margin:8px 0 0;opacity:.85">The report step stays <b>locked</b> until the current job's results have all arrived — no more jumping ahead of a running Colab.</p>
  </div>
  </div><p class="easyline" id="e5">Easy words: this stage REHEARSES a poke in the computer — a drug or a gene knockout — and predicts how the cell answers, before any real lab work.</p></div>
 </section>
@@ -216,14 +240,14 @@ body.easy-on .easyline{display:block}
 
 <div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
-<footer>Complete Edition v1.10.0 — NEW: universal Colab jobs — Stage 5 sets any experiment (any gene, any drugs, SMILES auto-filled from PubChem) and the Colab worker notebook fetches and runs it, no form-filling in Colab. v1.9.0: Stage 4 now also carries tumour mRNA expression (cBioPortal z-scores + Human Protein Atlas cancer pTPM), normal-tissue expression for safety checks, and an honest dependency note (DepMap gates its API); the results inbox persists in Firestore when the project database exists; the page is served no-store so updates can never stick in your browser cache. v1.8.0: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
+<footer>Complete Edition v1.11.0 — NEW: Stage 5 redesigned around the job workflow (Step 1 set job · Step 2 run · Step 3 live results with a progress bar), buttons spaced full-width, results auto-refresh every 15 s, and the Report step stays locked until the current job finishes. v1.10.0: universal Colab jobs — Stage 5 sets any experiment (any gene, any drugs, SMILES auto-filled from PubChem) and the Colab worker notebook fetches and runs it, no form-filling in Colab. v1.9.0: Stage 4 now also carries tumour mRNA expression (cBioPortal z-scores + Human Protein Atlas cancer pTPM), normal-tissue expression for safety checks, and an honest dependency note (DepMap gates its API); the results inbox persists in Firestore when the project database exists; the page is served no-store so updates can never stick in your browser cache. v1.8.0: Stage 5 results auto-fetch into the screen and this report (no button press needed), Stage 1 carries the UniProt function, Stage 2 names the low-confidence residue ranges, Stage 3 lists real STRING partner scores, Stage 4 shows real cBioPortal mutation counts, and the conclusion is built from your actual results. Earlier convenience features: gene-name search, auto-run, easy-words switch, specimen fridge, compare mode, question templates. Playful Lab base — staged pages and PDF export kept, with a living lab skin: bubbling flasks, colour-coded machines, pill tabs and notebook report. Professional records (model plates, evidence stamps, sign-off) retained underneath the playfulness. Live UniProt + AlphaFold DB data (verified GPNMB pLDDT 76.75). Front-end prototype; backend execution and direct PDF download arrive in the full build.</footer>
 
 <script>
 let cur=0,ran=false;const R={};
 const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
-function go(n){cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}if(n===4){loadJob()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
-async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
-tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();go(n)});
+function go(n){if(n===5&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}if(n===4){loadJob();updateJobStatus()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
+async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur+d===5)await updateJobStatus();if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
+tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();if(n===5)await updateJobStatus();go(n)});
 function fillLocal(key){
  const L=LOCAL[key];const gene=key,id=L.id;
  s1.innerHTML='<div class="big">'+gene+'</div>'+L.name+'<br><span class="kv">'+id+' · Homo sapiens · '+L.len+' aa · Reviewed</span><br><span class="kv">Source: built-in verified data (UniProt, fetched 2026-12-03) — no network needed</span><br><a target="_blank" rel="noopener" href="https://www.uniprot.org/uniprotkb/'+id+'/entry">Source record ↗</a>';
@@ -393,9 +417,28 @@ async function sendJob(){
     const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
     const d=await r.json();
     msg.innerHTML='<b>✅ Job sent.</b> '+jobSummary(d.job)+'<br>Now open the Colab worker notebook and press Run all — it will pick this job up by itself.';
-    loadJob();
+    window._jobDone=false;loadJob();updateJobStatus();
   }catch(e){msg.textContent='Could not send the job: '+e.message}
 }
+function toast(msg){const t=document.getElementById('gate-toast');if(!t)return;t.textContent=msg;t.style.display='block';clearTimeout(window._toastT);window._toastT=setTimeout(()=>{t.style.display='none'},4500)}
+async function manualRefresh(){await updateJobStatus();await fetchResults()}
+async function updateJobStatus(){
+  const st=document.getElementById('job-status'),fill=document.getElementById('job-progress-fill');
+  try{
+    const rj=await fetch('/api/job');const job=await rj.json();
+    const rr=await fetch('/api/results');const dd=await rr.json();const all=dd.results||[];
+    const expected=job.type==='knockdown'?1:Math.max(1,(job.drugs||[]).length);
+    const upd=job.updated||0;
+    const received=upd>0?all.filter(e=>(e.received||0)>upd).length:all.length;
+    const pct=Math.min(100,Math.round(100*received/expected));
+    window._jobDone=received>=expected;
+    window._jobProgressText=received+' of '+expected+' result(s) received.';
+    if(st)st.innerHTML='<b>'+(window._jobDone?'✅ Job complete — ':'⏳ Running — ')+received+' / '+expected+' results received</b> for the current job'+(upd?' (set '+new Date(upd*1000).toLocaleTimeString()+')':' (built-in preset)')+'. '+(window._jobDone?'The report step is unlocked.':'Report step locked until all results arrive. This panel refreshes itself every 15 seconds.');
+    if(fill)fill.style.width=pct+'%';
+    return window._jobDone;
+  }catch(e){window._jobDone=true;if(st)st.textContent='Progress unavailable offline — report unlocked.';if(fill)fill.style.width='100%';return true}
+}
+setInterval(()=>{if(cur===4&&window._jobDone===false){updateJobStatus();fetchResults()}},15000);
 async function fetchResults(){
   const box=document.getElementById('cg-results');
   box.innerHTML='Fetching from the lab server…';
@@ -417,4 +460,4 @@ document.querySelectorAll('.stagehead').forEach((el,i)=>{const b=document.create
 renderShelf();
 go(0);
 run();
-</script></body></html>
+</script><div id="gate-toast"></div></body></html>
