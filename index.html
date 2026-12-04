@@ -188,7 +188,7 @@ body.easy-on .easyline{display:block}
   <div id="picks-out">No picks yet.</div>
   <button class="s5btn" onclick="sendPicks()">📤 SEND PICKS TO STAGE 6 AS THE JOB</button>
   <p style="margin:12px 0 2px"><b>Or remove a gene instead — the knockdown bench</b></p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
+  <div id="kd-bench" style="display:flex;gap:8px;flex-wrap:wrap;border-radius:10px;padding:4px">
    <button class="s5btn secondary" onclick="sendKnockdown('own')">🧬 KNOCK DOWN MY GENE</button>
    <span style="align-self:center">teammate:</span>
    <select id="kd-partner" style="padding:8px;border-radius:8px"></select>
@@ -574,13 +574,28 @@ async function suggestWeapons(){
 }
 function renderSuggest(d){
   const out=document.getElementById('suggest-out');
+  window._suggest=d;
   if(!d.groups||!d.groups.length){out.innerHTML='No known interactors found for '+d.gene+' — no dead end: use a <b>teammate</b> (Stage 3 picture), a <b>master-key class</b>, or the <b>knockdown bench</b> below.';return}
   out.innerHTML=d.groups.map(function(g,gi){
     const rows=g.items.map(function(it,ii){
-      return '<div class="wp-row"><span><b>'+it.name+'</b> · '+it.action+' · <span style="opacity:.75">'+it.source+(it.approved?' · approved drug':'')+'</span></span><button class="s5btn small" onclick="addPick('+gi+','+ii+')">＋ ADD</button></div>';
+      return '<div class="wp-row"><span><b>'+it.name+'</b> · '+it.action+' · <span style="opacity:.75">'+it.source+(it.approved?' · approved drug':'')+'</span> <span id="wp-badge-'+gi+'-'+ii+'" style="opacity:.85"></span></span><button class="s5btn small" onclick="addPick('+gi+','+ii+')">＋ ADD</button></div>';
     }).join('');
     return '<div style="margin-top:8px"><b>Via '+g.via+'</b>'+(g.note?' <span style="opacity:.75">('+g.note+')</span>':'')+rows+'</div>';
-  }).join('')+'<p style="opacity:.8;margin:6px 0 0">Labels: DATABASE = a recorded interaction, not proof it works in your cells. Stage 6 rehearses the pick.</p>';
+  }).join('')+'<p style="opacity:.8;margin:6px 0 0">Labels: DATABASE = a recorded interaction, not proof it works in your cells. ▶ RUNNABLE = a small molecule CellGemma can rehearse; 🧬 = antibody / large molecule — real medicine, but CellGemma cannot run it (the knockdown bench below can still test the gene).</p>';
+  checkRunnable();
+}
+async function checkRunnable(){
+  const d=window._suggest; if(!d||!d.groups)return;
+  for(let gi=0;gi<d.groups.length;gi++){
+    for(let ii=0;ii<d.groups[gi].items.length;ii++){
+      const it=d.groups[gi].items[ii], el=document.getElementById('wp-badge-'+gi+'-'+ii);
+      if(!el)continue;
+      el.textContent='· checking…';
+      let sm=''; try{sm=await smilesFor(it.name)}catch(e){sm=''}
+      it.runnable=!!sm; if(sm)it.smiles=sm;
+      el.innerHTML=sm?'· <b style="color:var(--acc)">▶ RUNNABLE</b>':'· <span style="opacity:.75">🧬 large molecule — CellGemma can\'t run</span>';
+    }
+  }
 }
 function weaponText(){
   const parts=[];
@@ -610,7 +625,13 @@ async function sendPicks(){
     if(!sm){try{sm=await smilesFor(pk.name)}catch(e){sm=''}}
     if(sm)drugs.push({name:pk.name,smiles:sm,dose:1.0});else skipped.push(pk.name);
   }
-  if(!drugs.length){toast('None of the picks is a small molecule CellGemma can run (antibodies / cell therapies cannot). Pick a small-molecule drug.');return}
+  if(!drugs.length){
+    toast('All picks are 🧬 large molecules — CellGemma runs small molecules only.');
+    const kd=document.getElementById('kd-bench');
+    if(kd){kd.scrollIntoView({behavior:'smooth',block:'center'});kd.style.outline='2px solid var(--acc)';setTimeout(function(){kd.style.outline=''},2600)}
+    const so=document.getElementById('suggest-out');
+    if(so)so.innerHTML='<b>⚠ No dead end — two ways forward:</b><br>① The <b>knockdown bench</b> below tests the gene itself (CRISPR — no molecule needed).<br>② Or go back and pick a suggestion badged <b>▶ RUNNABLE</b>.'+so.innerHTML;
+    return}
   const job={type:'drug_screen',watch_gene:(window._geneNow||'').toUpperCase(),drugs:drugs,knockdown_gene:'',cells:[0,1,2]};
   const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
   const d=await r.json();

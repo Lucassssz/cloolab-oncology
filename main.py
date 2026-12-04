@@ -822,7 +822,7 @@ async def _europepmc(query: str, rows: int = 6) -> list:
                                     "pageSize": rows, "sort": "P_PDATE_D desc"})
             for it in ((r.json().get("resultList") or {}).get("result") or []):
                 jr = ((it.get("journalInfo") or {}).get("journal") or {}).get("title") or ""
-                out.append({"title": it.get("title") or "", "journal": jr,
+                out.append({"title": _re.sub(r"<[^>]+>", "", it.get("title") or ""), "journal": jr,
                             "year": it.get("pubYear") or "",
                             "pmid": it.get("pmid") or "", "doi": it.get("doi") or ""})
     except Exception:
