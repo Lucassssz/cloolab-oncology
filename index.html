@@ -431,10 +431,12 @@ async function exportReport(){await fetchResults();window.print()}
 async function enrich(gene,id){
   try{
     if(window._runDead)return;
-    const r=await fetch('/api/specimen/'+encodeURIComponent(gene));const d=await r.json().catch(()=>({}));if(!r.ok||!d.accession){const msg='<br><span class="kv">⚠️ Live lookup failed for "'+gene+'": '+(d.detail||'server error')+'</span>';s1.innerHTML+=msg;s2.innerHTML+=msg;return}
+    const r=await fetch('/api/specimen/'+encodeURIComponent(gene));const d=await r.json().catch(()=>({}));window._geneNow=gene;if(d&&d.accession)window._spec=d;if(!r.ok||!d.accession){const msg='<br><span class="kv">⚠️ Live lookup failed for "'+gene+'": '+(d.detail||'server error')+'</span>';s1.innerHTML+=msg;s2.innerHTML+=msg;return}
     if(d.function){s1.innerHTML+='<br><span class="kv">Function: '+d.function+'</span>';const c=document.getElementById('r-s1');if(c)c.textContent+=' Function: '+d.function}
     const st=d.structure||{};
     if(st.low_ranges&&st.low_ranges.length){const lt='Low-confidence residues (pLDDT < 50, model numbering): '+st.low_ranges.join(', ')+' — '+st.low_residues+' of '+st.model_residues+' residues. Treat those stretches as shape unknown, often disordered.';s2.innerHTML+='<br><span class="kv">'+lt+'</span>';const c=document.getElementById('r-s2');if(c)c.textContent+=' '+lt}
+    if(d.pdb&&d.pdb.count){const pl='Experimental structures (RCSB PDB): '+d.pdb.count+' real measured entr'+(d.pdb.count===1?'y':'ies')+' — '+d.pdb.ids.join(', ')+'. A measured shape outranks the prediction where they overlap.';s2.innerHTML+='<br><span class="kv">'+pl+'</span>';const c=document.getElementById('r-s2');if(c)c.textContent+=' '+pl}
+    if(d.reactome&&d.reactome.length){const rl='Pathways (Reactome): '+d.reactome.join(' · ')+'.';s3.innerHTML+='<div style="margin-top:6px"><b>'+rl+'</b></div>';const c=document.getElementById('r-s3');if(c)c.textContent+=' '+rl}
     if(d.network&&d.network.length){const nt=d.network.map(x=>x.gene+' '+x.score.toFixed(3)).join(', ');s3.innerHTML+='<div style="margin-top:6px"><b>Top STRING partners (score):</b> '+nt+'</div>';const c=document.getElementById('r-s3');if(c)c.textContent='STRING partners for '+gene+' (human, 9606), top by combined score: '+nt+'. Scores are database associations, not proof of direct binding.'}
     let x4='';
     if(d.expression_cohorts&&d.expression_cohorts.length){x4+=' Tumour mRNA (cBioPortal z-scores): '+d.expression_cohorts.map(x=>x.study.replace('_tcga_pan_can_atlas_2018','')+': median z '+x.median_z+', '+x.pct_high+'% of samples high (z>1)').join(' · ')+'.'}
@@ -442,6 +444,7 @@ async function enrich(gene,id){
     if(d.normal_tissue){const nt=d.normal_tissue;x4+=' Normal tissue: '+(nt.specificity||'—')+(nt.top&&nt.top.length?'; highest normal expression: '+nt.top.map(x=>x.tissue+' '+x.ntpm+' nTPM').join(' · '):'')+(nt.enriched_cell_types&&nt.enriched_cell_types.length?'; enriched in '+nt.enriched_cell_types.join('; '):'')+'.'}
     if(d.dependency_note){x4+=' '+d.dependency_note}
     if(x4){s4.innerHTML+=('<br><br>'+x4.replace(/\. /g,'.<br>'));const c=document.getElementById('r-s4');if(c)c.textContent+=x4}
+    if(d.dependency){const dl='DepMap Chronos dependency: mean '+d.dependency.mean+' across '+d.dependency.n+' cell lines · '+d.dependency.frac_dep+'% of lines dependent (<= -0.5) · strongest '+d.dependency.min+' in '+d.dependency.min_line+' ('+(d.dependency.release||'DepMap')+').';s4.innerHTML+='<br><span class="kv">'+dl+'</span>';const c=document.getElementById('r-s4');if(c)c.textContent+=' '+dl}
     if(d.cohorts&&d.cohorts.length){const ct=fmtCohorts(d.cohorts);s4.innerHTML='<span class="kv">REAL COHORT NUMBERS — cBioPortal mutation frequency for '+gene+'</span><br>'+ct.replace(/ · /g,'<br>')+'<br><br>Note: a gene can drive cancer by overexpression without being mutated — check the expression view in the prepared record.<br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';const c=document.getElementById('r-s4');if(c)c.textContent='cBioPortal mutation frequency for '+gene+' (real counts, fetched live): '+ct+'. A gene can drive cancer by overexpression without mutation.'}
   }catch(e){}
 }
@@ -555,7 +558,7 @@ function prepWeapon(){
   const g=(window._geneNow||'').toUpperCase();
   const wg=document.getElementById('w-gene');if(wg)wg.textContent=g||'your gene';
   const sel=document.getElementById('kd-partner');
-  if(sel){const ps=((window._spec&&window._spec.string)||[]);sel.innerHTML=ps.length?ps.map(function(x){return '<option value="'+x.symbol+'">'+x.symbol+'</option>'}).join(''):'<option value="">— run Stage 1 first —</option>'}
+  if(sel){const ps=((window._spec&&window._spec.network)||[]);sel.innerHTML=ps.length?ps.map(function(x){return '<option value="'+x.gene+'">'+x.gene+'</option>'}).join(''):'<option value="">— run Stage 1 first —</option>'}
   setGoal(window._goal||'lower');
 }
 async function suggestWeapons(){
@@ -563,7 +566,7 @@ async function suggestWeapons(){
   const gene=(window._geneNow||'').toUpperCase();const out=document.getElementById('suggest-out');
   if(!gene){out.textContent='Run Stage 1 first — the bench needs a gene.';return}
   out.textContent='Asking DGIdb + ChEMBL for '+gene+'…';
-  const partners=((window._spec&&window._spec.string)||[]).map(function(x){return x.symbol}).slice(0,3).join(',');
+  const partners=((window._spec&&window._spec.network)||[]).map(function(x){return x.gene}).slice(0,3).join(',');
   try{
     const r=await fetch('/api/suggest?gene='+encodeURIComponent(gene)+'&goal='+window._goal+'&partners='+encodeURIComponent(partners));
     const d=await r.json();window._suggest=d;renderSuggest(d);
