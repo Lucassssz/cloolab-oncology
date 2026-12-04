@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.29.0")
+app = FastAPI(title="ClooLab Oncology", version="1.31.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.29.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.31.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -1130,13 +1130,13 @@ async def delete_archive_entry(payload: dict):
 async def post_kill(payload: dict):
     global SESSION_MEM, JOB_MEM
     mode = (payload or {}).get("mode") or "save"
-    if mode not in ("save", "protect", "delete"):
+    if mode not in ("save", "protect", "delete", "end"):
         mode = "save"
     KILL["killed"] = True
     KILL["at"] = int(time.time())
     await _fs_kill_save()
     archived = False
-    if mode in ("save", "protect"):
+    if mode in ("save", "protect", "end"):
         arch = await _archive_load()
         entry = {"saved_at": int(time.time()),
                  "kind": "protected" if mode == "protect" else "saved",
@@ -1150,7 +1150,7 @@ async def post_kill(payload: dict):
         await _fs_doc_patch("cloolab_state", "archive", "entries",
                             json.dumps(ARCHIVE), int(time.time()))
         archived = True
-    if mode in ("protect", "delete"):
+    if mode in ("protect", "delete", "end"):
         RESULTS.clear()
         await _fs_results_clear()
         SESSION_MEM = {}

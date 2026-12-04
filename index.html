@@ -151,7 +151,7 @@ body.easy-on .easyline{display:block}
  <div class="chips"><button class="chip" onclick="applyTemplate(0)">🎯 Raise THIS protein for CAR T</button><button class="chip" onclick="applyTemplate(1)">🧪 Drug combo on THIS protein — beat the sum?</button><button class="chip" onclick="applyTemplate(2)">🔌 Knock out THIS gene — what breaks?</button><button class="chip" onclick="applyTemplate(3)">🧬 Is THIS gene overactive in tumours?</button></div>
  <button class="autobtn" style="background:linear-gradient(90deg,#38c8ff,#38c8ff);color:#12161c" onclick="run().then(()=>go(1))">▶ RUN STAGE 1 NOW</button>
  <button class="autobtn" onclick="autoRun()">⏩ AUTO-RUN ALL STAGES</button>
- <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — SAVED RUNS (TAP A TUBE TO REOPEN · ✕ DELETES IT)</h4><div class="tubes" id="shelf"></div><p style="margin:6px 0 0;opacity:.85">Tubes are added when you 🛑 KILL RUN and choose SAVE or PROTECT. They live on the server — same fridge on every device.</p></div></div>
+ <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — SAVED RUNS (TAP A TUBE TO REOPEN · ✕ DELETES IT)</h4><div class="tubes" id="shelf"></div><p style="margin:6px 0 0;opacity:.85">Tubes are added when you 🏁 END THIS EXPERIMENT, or 🛑 KILL RUN and choose SAVE or PROTECT. They live on the server — same fridge on every device.</p></div></div>
  <div class="qbar" id="qbar"></div><div style="height:14px"></div>
  <div class="machine"><div class="mfr"><b>SEQUENCER SQ-100</b><span>CAL DUE 2027-03</span></div><div class="vents"></div><h3>Sequence Identification</h3><p class="model">RESULT OF STAGE 1</p><p class="status"><span class="led"></span>READY</p><div class="screen" id="s1">Awaiting specimen. Use NEXT STAGE to run and proceed — identification runs when you leave this stage.</div><p class="easyline" id="e1">Easy words: this stage tells you WHO the worker is — its name, its job, its size.</p></div>
 </section>
@@ -275,7 +275,7 @@ body.easy-on .easyline{display:block}
  <p class="easyline">Easy words: put two workers side by side and compare their ID cards and shapes — like WT vs KO in your 5-ALA report.</p></div>
 </section>
 
-<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button id="killBtn" class="btn-danger" onclick="askKill()">🛑 KILL RUN</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
+<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button id="endBtn" onclick="askEnd()">🏁 END THIS EXPERIMENT</button><button id="killBtn" class="btn-danger" onclick="askKill()">🛑 KILL RUN</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
 <footer>ClooLab Oncology — a universal dry lab: any gene in, evidence out (UniProt · AlphaFold · STRING · cBioPortal · Human Protein Atlas · DGIdb · ChEMBL · CellGemma). Playful lab skin over professional records. Research use only.</footer>
 
@@ -373,7 +373,7 @@ async function openTube(i){
     document.getElementById('uid').value=sess.uid||sess.gene||'';
     if(sess.question)document.getElementById('qtext').value=sess.question;
     if(sess.screens){s1.innerHTML=sess.screens.s1||s1.innerHTML;s2.innerHTML=sess.screens.s2||s2.innerHTML;s3.innerHTML=sess.screens.s3||s3.innerHTML;s4.innerHTML=sess.screens.s4||s4.innerHTML}
-    if(sess.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',sess.report.q);set('r-spec',sess.report.spec);set('r-s1',sess.report.s1);set('r-s2',sess.report.s2);set('r-s3',sess.report.s3);set('r-s4',sess.report.s4);set('r-weapon',sess.report.weapon);if(sess.report.picks){window._picks=sess.report.picks;window._kdPick=sess.report.kd||'';window._goal=sess.report.goal||'lower';renderPicks()}}
+    if(sess.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',sess.report.q);set('r-spec',sess.report.spec);set('r-s1',sess.report.s1);set('r-s2',sess.report.s2);set('r-s3',sess.report.s3);set('r-s4',sess.report.s4);set('r-weapon',sess.report.weapon);if(sess.report.picks){window._picks=sess.report.picks;window._picksSent=!!sess.report.picksSent;window._kdPick=sess.report.kd||'';window._goal=sess.report.goal||'lower';renderPicks()}}
     window._geneNow=sess.gene||'';if(sess.spec)window._spec=sess.spec;ran=true;
     toast('🧪 Run reopened from its test tube — '+(sess.gene||'')+'.');go(1);
   }catch(e){toast('Reopen failed: '+e.message)}
@@ -525,6 +525,9 @@ async function askKill(){
   }catch(e){st.textContent='Could not read the server state — killing still works.'}
 }
 function closeKill(){document.getElementById('kill-modal').style.display='none'}
+function askEnd(){document.getElementById('end-modal').style.display='flex'}
+function closeEnd(){document.getElementById('end-modal').style.display='none'}
+async function doEnd(){closeEnd();await doKill('end');if(window.loadShelf)loadShelf()}
 async function doKill(mode){
   closeKill();
   window._runDead=true;
@@ -544,12 +547,12 @@ async function doKill(mode){
       window._spec=null;window._geneNow='';window._cg=null;ran=false;window._jobDone=false;
       loadJob();updateJobStatus();loadShelf();
     }
-    toast(mode==='save'?'🛑 Run killed — saved as a test tube in the specimen fridge (Stage 1 page); the data also stays on the server.':(mode==='protect'?'🛑 Run killed — a 🔒 protected test tube is in the fridge ('+(d.protected_runs||0)+' saved run(s) total); workspace cleared for the next run.':'🛑 Run killed and DELETED — session, results and job wiped everywhere.'));
+    toast(mode==='end'?'🏁 Experiment ended — the whole run is saved as a test tube in the specimen fridge (Stage 1). Workspace is clear for your next experiment.':(mode==='save'?'🛑 Run killed — saved as a test tube in the specimen fridge (Stage 1 page); the data also stays on the server.':(mode==='protect'?'🛑 Run killed — a 🔒 protected test tube is in the fridge ('+(d.protected_runs||0)+' saved run(s) total); workspace cleared for the next run.':'🛑 Run killed and DELETED — session, results and job wiped everywhere.')));
   }catch(e){toast('Kill request failed: '+e.message)}
 }
 
 
-window._goal='lower';window._picks=[];window._suggest=null;window._kdPick='';
+window._goal='lower';window._picks=[];window._picksSent=false;window._suggest=null;window._kdPick='';
 function setGoal(g){
   window._goal=g;
   document.querySelectorAll('.goalbtn').forEach(function(b){b.style.background=(b.dataset.goal===g)?'#38c8ff':'';b.style.color=(b.dataset.goal===g)?'#10141a':''});
@@ -599,7 +602,7 @@ async function checkRunnable(){
 }
 function weaponText(){
   const parts=[];
-  if(window._picks.length)parts.push('Drugs: '+window._picks.map(function(x){return x.name+' (via '+x.via+'; '+x.source+')'}).join(', '));
+  if(window._picks.length)parts.push((window._picksSent?'Drugs sent to Stage 6: ':'Drugs added as picks — NOT sent, never run: ')+window._picks.map(function(x){return x.name+' (via '+x.via+'; '+x.source+')'}).join(', '));
   if(window._kdPick)parts.push('Knockdown: '+window._kdPick);
   if(!parts.length)return '';
   return 'Goal: '+({raise:'RAISE',lower:'LOWER',kill:'KILL cells depending on'})[window._goal]+' '+(window._geneNow||'')+'. '+parts.join(' · ')+'.';
@@ -613,10 +616,10 @@ function renderPicks(){
 function addPick(gi,ii){
   const g=window._suggest.groups[gi],it=g.items[ii];
   if(window._picks.some(function(x){return x.name===it.name}))return;
-  window._picks.push({name:it.name,via:g.via,action:it.action,source:it.source,smiles:it.smiles||''});
+  window._picks.push({name:it.name,via:g.via,action:it.action,source:it.source,smiles:it.smiles||''});window._picksSent=false;
   renderPicks();toast('💊 Picked: '+it.name);
 }
-function dropPick(i){window._picks.splice(i,1);renderPicks()}
+function dropPick(i){window._picks.splice(i,1);window._picksSent=false;renderPicks()}
 async function sendPicks(){
   if(!window._picks.length){toast('Pick at least one drug first — or use the knockdown bench.');return}
   const drugs=[],skipped=[];
@@ -635,7 +638,7 @@ async function sendPicks(){
   const job={type:'drug_screen',watch_gene:(window._geneNow||'').toUpperCase(),drugs:drugs,knockdown_gene:'',cells:[0,1,2]};
   const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
   const d=await r.json();
-  if(d.status==='job_set'){window._jobDone=false;toast('📤 Picks sent — Stage 6 now holds a '+drugs.length+'-drug job'+(skipped.length?(' · skipped (not small molecules): '+skipped.join(', ')):'')+'. Run the Colab worker from Stage 6.');renderPicks()}
+  if(d.status==='job_set'){window._jobDone=false;window._picksSent=true;renderPicks();toast('📤 Picks sent — Stage 6 now holds a '+drugs.length+'-drug job'+(skipped.length?(' · skipped (not small molecules): '+skipped.join(', ')):'')+'. Run the Colab worker from Stage 6.');renderPicks()}
   else toast('Server did not accept the job.');
 }
 async function sendKnockdown(which){
@@ -674,7 +677,7 @@ async function saveSession(){
     const payload={question:document.getElementById('qtext').value,uid:document.getElementById('uid').value,
       gene:window._geneNow||'',spec:window._spec||null,
       screens:{s1:s1.innerHTML,s2:s2.innerHTML,s3:s3.innerHTML,s4:s4.innerHTML},
-      report:{weapon:g('r-weapon'),picks:window._picks,kd:window._kdPick,goal:window._goal,q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
+      report:{weapon:g('r-weapon'),picks:window._picks,picksSent:!!window._picksSent,kd:window._kdPick,goal:window._goal,q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
     if(!payload.gene)return;
     await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   }catch(e){}
@@ -686,7 +689,7 @@ async function restoreSession(){
     document.getElementById('uid').value=d.uid||d.gene;
     if(d.question)document.getElementById('qtext').value=d.question;
     if(d.screens){s1.innerHTML=d.screens.s1||s1.innerHTML;s2.innerHTML=d.screens.s2||s2.innerHTML;s3.innerHTML=d.screens.s3||s3.innerHTML;s4.innerHTML=d.screens.s4||s4.innerHTML}
-    if(d.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',d.report.q);set('r-spec',d.report.spec);set('r-s1',d.report.s1);set('r-s2',d.report.s2);set('r-s3',d.report.s3);set('r-s4',d.report.s4);set('r-weapon',d.report.weapon);set('r-s5',d.report.s5);set('r-conc',d.report.conc);if(d.report.picks){window._picks=d.report.picks;window._kdPick=d.report.kd||'';window._goal=d.report.goal||'lower';renderPicks()}}
+    if(d.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',d.report.q);set('r-spec',d.report.spec);set('r-s1',d.report.s1);set('r-s2',d.report.s2);set('r-s3',d.report.s3);set('r-s4',d.report.s4);set('r-weapon',d.report.weapon);set('r-s5',d.report.s5);set('r-conc',d.report.conc);if(d.report.picks){window._picks=d.report.picks;window._picksSent=!!d.report.picksSent;window._kdPick=d.report.kd||'';window._goal=d.report.goal||'lower';renderPicks()}}
     window._geneNow=d.gene;if(d.spec)window._spec=d.spec;ran=true;
   }catch(e){}
 }
@@ -714,6 +717,14 @@ loadShelf();
 go(0);
 run();
 </script><div id="gate-toast"></div>
+<div id="end-modal" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.75);z-index:1000;align-items:center;justify-content:center">
+ <div style="background:#171b21;color:#eef4f8;border:1.5px solid #39424e;border-radius:14px;padding:20px;max-width:520px;width:92vw">
+  <h3 style="margin:0 0 6px">🏁 End this experiment?</h3>
+  <p style="margin:4px 0 12px;opacity:.9">The whole run — specimen, weapon choice, job and all results — is saved as a <b>test tube in the specimen fridge</b> (Stage 1), where you can reopen it any time. The workspace is then cleared for your next experiment, and a Colab worker still running this job is stopped.</p>
+  <button class="s5btn" onclick="doEnd()">🏁 END &amp; SAVE TO FRIDGE</button>
+  <button class="s5btn secondary" onclick="closeEnd()">Cancel — keep experimenting</button>
+ </div>
+</div>
 <div id="pack-modal" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.75);z-index:1000;align-items:center;justify-content:center">
  <div style="background:#171b21;color:#eef4f8;border:1.5px solid #39424e;border-radius:14px;padding:20px;max-width:520px;width:92vw">
   <h3 style="margin:0 0 6px">📦 Paper Pack — choose what goes in</h3>
