@@ -248,7 +248,7 @@ body.easy-on .easyline{display:block}
 
 <section class="page printable" id="p6">
  <div class="stagehead"><h2>FINAL — EXPERIMENT REPORT</h2><span>FORM DL-REC-01</span></div>
- <div class="exportbar"><button onclick="exportReport()">EXPORT REPORT AS PDF</button><button onclick="exportPack()">📦 EXPORT PAPER PACK (for cs paper)</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
+ <div class="exportbar"><button onclick="exportReport()">EXPORT REPORT AS PDF</button><button onclick="openPackChooser()">📦 PAPER PACK — CHOOSE & EXPORT</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
  <div class="record"><h2>EXPERIMENT REPORT — DRY LAB ANALYSIS</h2><div class="rmeta">LUCAS COMPUTATIONAL ONCOLOGY LABORATORY · FORM DL-REC-01 · SOP-DL-001 REV 1.3 · RESEARCH USE ONLY</div>
  <table>
   <tr><td class="k">QUESTION</td><td id="r-q">—</td></tr>
@@ -628,16 +628,22 @@ async function sendKnockdown(which){
   else toast('Server did not accept the job.');
 }
 
-async function exportPack(){
+function openPackChooser(){document.getElementById('pack-modal').style.display='flex'}
+function closePackChooser(){document.getElementById('pack-modal').style.display='none'}
+async function exportPack(fmt){
+  closePackChooser();
   try{
     const g=(window._geneNow||'').toUpperCase();
-    const r=await fetch('/api/paperpack?gene='+encodeURIComponent(g));
+    const parts=[...document.querySelectorAll('.packpart:checked')].map(function(x){return x.value}).join(',');
+    if(!parts){toast('Tick at least one part first.');return}
+    const url='/api/paperpack'+(fmt==='pdf'?'.pdf':'')+'?gene='+encodeURIComponent(g)+'&parts='+encodeURIComponent(parts);
+    const r=await fetch(url);
     if(!r.ok){toast('Paper pack failed — is the backend deployed?');return}
-    const md=await r.text();
+    const blob=await r.blob();
     const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));
-    a.download='paper-pack-'+(g||'run')+'.md';a.click();URL.revokeObjectURL(a.href);
-    toast('📦 Paper pack downloaded — it is also readable by Doraemon straight from this server when you say "cs paper".');
+    a.href=URL.createObjectURL(blob);
+    a.download='paper-pack-'+(g||'run')+(fmt==='pdf'?'.pdf':'.md');a.click();URL.revokeObjectURL(a.href);
+    toast('📦 Paper pack downloaded ('+(fmt==='pdf'?'PDF':'Markdown')+', parts: '+parts+'). The Markdown pack is also readable by Doraemon straight from this server when you say "cs paper".');
   }catch(e){toast('Paper pack failed: '+e.message)}
 }
 async function saveSession(){
@@ -687,6 +693,24 @@ loadShelf();
 go(0);
 run();
 </script><div id="gate-toast"></div>
+<div id="pack-modal" style="display:none;position:fixed;inset:0;background:rgba(2,16,22,.72);z-index:1000;align-items:center;justify-content:center">
+ <div style="background:#0d2733;color:#e8f6ff;border:1.5px solid #2a4a55;border-radius:14px;padding:20px;max-width:520px;width:92vw">
+  <h3 style="margin:0 0 6px">📦 Paper Pack — choose what goes in</h3>
+  <p style="margin:4px 0 10px;opacity:.9">Tick the parts to include, then export. Markdown (.md) is the working format cs paper reads; PDF is for reading and sharing.</p>
+  <div id="pack-parts" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
+   <label><input type="checkbox" class="packpart" value="question" checked> 1 · Research question</label>
+   <label><input type="checkbox" class="packpart" value="evidence" checked> 2 · Specimen & evidence</label>
+   <label><input type="checkbox" class="packpart" value="weapon" checked> 3 · Weapon choice</label>
+   <label><input type="checkbox" class="packpart" value="results" checked> 4 · Perturbation results</label>
+   <label><input type="checkbox" class="packpart" value="lit" checked> 5 · Literature strip</label>
+   <label><input type="checkbox" class="packpart" value="validation" checked> 6 · Validation plan</label>
+   <label><input type="checkbox" class="packpart" value="labels" checked> 7 · Honesty labels</label>
+  </div>
+  <button class="s5btn" onclick="exportPack('md')">⬇️ EXPORT AS MARKDOWN (.md)</button>
+  <button class="s5btn" onclick="exportPack('pdf')">⬇️ EXPORT AS PDF</button>
+  <button class="s5btn secondary" onclick="closePackChooser()">Cancel</button>
+ </div>
+</div>
 <div id="kill-modal" style="display:none;position:fixed;inset:0;background:rgba(2,16,22,.72);z-index:1000;align-items:center;justify-content:center">
  <div style="background:#0d2733;color:#e8f6ff;border:2px solid #c33;border-radius:14px;padding:20px;max-width:520px;width:92vw">
   <h3 style="margin:0 0 6px">🛑 Kill this run?</h3>

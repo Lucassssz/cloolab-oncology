@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.26.0")
+app = FastAPI(title="ClooLab Oncology", version="1.27.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.26.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.27.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -747,7 +747,8 @@ async def _europepmc(query: str, rows: int = 6) -> list:
 
 
 @app.get("/api/paperpack")
-async def paperpack(gene: str = ""):
+async def paperpack(gene: str = "", parts: str = ""):
+    want = {x.strip() for x in parts.split(",") if x.strip()} or {"question", "evidence", "weapon", "results", "lit", "validation", "labels"}
     sess = SESSION_MEM or {}
     spec = sess.get("spec") or {}
     gene = (gene or sess.get("gene") or (JOB_MEM or {}).get("watch_gene") or "").upper()
@@ -756,81 +757,142 @@ async def paperpack(gene: str = ""):
     lines.append(f"# PAPER PACK — {gene or 'UNSPECIFIED GENE'}")
     lines.append(f"Generated {time.strftime('%Y-%m-%d %H:%M JST', time.gmtime(time.time() + 9 * 3600))} · ClooLab Oncology · RESEARCH USE ONLY")
     lines.append("")
-    lines.append("## Research question")
-    lines.append(sess.get("question") or "(no question recorded in the session)")
-    lines.append("")
-    lines.append("## Specimen and database evidence — label: DATABASE")
-    if spec:
-        lines.append(f"- Identity: {spec.get('gene','')} ({spec.get('accession','')}) — {spec.get('name','')}; {spec.get('length','')} aa; {spec.get('organism','')}. Source: UniProt.")
-        if spec.get("function"):
-            lines.append(f"- Function: {spec['function']}")
-        st = spec.get("structure") or {}
-        if st:
-            lines.append(f"- Structure (AlphaFold, PREDICTED shape): mean pLDDT {st.get('plddt','')}; low-confidence ranges (pLDDT<50): {', '.join(st.get('low_ranges') or []) or 'none'}.")
-        if spec.get("pdb"):
-            lines.append(f"- Experimental structures (RCSB PDB, DATABASE): {spec['pdb'].get('count')} entries — {', '.join(spec['pdb'].get('ids') or [])}.")
-        if spec.get("network"):
-            lines.append("- Interaction partners (STRING, DATABASE): " + ", ".join(f"{x['gene']} {x['score']}" for x in spec["network"]) + ".")
-        if spec.get("reactome"):
-            lines.append("- Pathways (Reactome, DATABASE): " + " · ".join(spec["reactome"]) + ".")
-        if spec.get("cohorts"):
-            lines.append("- Mutation cohorts (cBioPortal, DATABASE): " + " · ".join(
-                f"{c.get('study','')}: {c.get('mutated_samples','')}/{c.get('profiled','')} ({c.get('pct','')}%)" for c in spec["cohorts"]) + ".")
-        if spec.get("expression_cancer"):
-            lines.append("- Cancer expression (Human Protein Atlas, DATABASE): " + " · ".join(
-                f"{x.get('cancer','')} {x.get('ptpm','')} pTPM" for x in spec["expression_cancer"][:5]) + ".")
-        if spec.get("dependency"):
-            d = spec["dependency"]
-            lines.append(f"- Dependency (DepMap Chronos, DATABASE, {d.get('release','')}): mean {d['mean']} across {d['n']} lines; {d['frac_dep']}% dependent; strongest {d['min']} in {d['min_line']}.")
-    else:
-        lines.append("(no specimen run in the current session — run Stages 1-4 first for a complete pack)")
-    lines.append("")
-    lines.append("## Weapon choice")
-    weapon = ((sess.get("report") or {}).get("weapon") or "")
-    lines.append(weapon if weapon else f"Job on record: type {job.get('type','—')}, watch gene {job.get('watch_gene','—')}, drugs {[d.get('name') for d in (job.get('drugs') or [])] or '—'}, knockdown {job.get('knockdown_gene','—')}.")
-    lines.append("")
-    lines.append("## Perturbation results — label: PREDICTED (CellGemma, unverified)")
-    if RESULTS:
-        lines.append("| Perturbation | Cell line | Verdict (includes the watch-gene change) | Top up | Top down |")
-        lines.append("|---|---|---|---|---|")
-        for e in RESULTS:
-            r = e.get("result") or {}
-            up = ", ".join(f"{x.get('gene','')} {x.get('lfc','')}" for x in (r.get("top_up") or [])[:4])
-            dn = ", ".join(f"{x.get('gene','')} {x.get('lfc','')}" for x in (r.get("top_down") or [])[:4])
-            lines.append(f"| {r.get('perturbation','')} | {r.get('cell_line','')} | {r.get('verdict','')} | {up} | {dn} |")
+    if "question" in want:
+        lines.append("## Research question")
+        lines.append(sess.get("question") or "(no question recorded in the session)")
         lines.append("")
-        lines.append("Full gene-level detail for the newest result is in the lab inbox; top movers are recorded in the project file.")
-    else:
-        lines.append("(no perturbation results in the inbox yet)")
-    lines.append("")
-    lines.append("## Literature strip — label: TO READ (gathered, not cited; cite only after reading)")
-    queries = [gene] if gene else []
-    for d in (job.get("drugs") or [])[:3]:
-        if d.get("name"):
-            queries.append(f"{gene} {d['name']}")
-    seen = set()
-    any_lit = False
-    for q in queries:
-        for it in await _europepmc(q):
-            key = it["title"].lower()
-            if key in seen or not it["title"]:
-                continue
-            seen.add(key)
-            any_lit = True
-            ref = f"PMID {it['pmid']}" if it["pmid"] else (f"DOI {it['doi']}" if it["doi"] else "")
-            lines.append(f"- [{it['year']}] {it['title']} — {it['journal']}. {ref}")
-    if not any_lit:
-        lines.append("(literature service unreachable or no hits at pack time — gather manually before writing)")
-    lines.append("")
-    lines.append("## Validation plan (next wet-lab test)")
-    lines.append(f"- Confirm the predicted change at the protein level (e.g. surface {gene or 'target'} by flow cytometry) in a relevant cell line before any functional assay.")
-    lines.append("- Compare against a vehicle control and a positive control; pre-register the readout and threshold.")
-    lines.append("")
-    lines.append("## Honesty labels")
-    lines.append("DATABASE = retrieved from a named public database (source + retrieval date above). PREDICTED = CellGemma in-silico output, hypothesis-generating only, never a finding. Nothing in this pack is clinical evidence.")
+    if "evidence" in want:
+        lines.append("## Specimen and database evidence — label: DATABASE")
+        if spec:
+            lines.append(f"- Identity: {spec.get('gene','')} ({spec.get('accession','')}) — {spec.get('name','')}; {spec.get('length','')} aa; {spec.get('organism','')}. Source: UniProt.")
+            if spec.get("function"):
+                lines.append(f"- Function: {spec['function']}")
+            st = spec.get("structure") or {}
+            if st:
+                lines.append(f"- Structure (AlphaFold, PREDICTED shape): mean pLDDT {st.get('plddt','')}; low-confidence ranges (pLDDT<50): {', '.join(st.get('low_ranges') or []) or 'none'}.")
+            if spec.get("pdb"):
+                lines.append(f"- Experimental structures (RCSB PDB, DATABASE): {spec['pdb'].get('count')} entries — {', '.join(spec['pdb'].get('ids') or [])}.")
+            if spec.get("network"):
+                lines.append("- Interaction partners (STRING, DATABASE): " + ", ".join(f"{x['gene']} {x['score']}" for x in spec["network"]) + ".")
+            if spec.get("reactome"):
+                lines.append("- Pathways (Reactome, DATABASE): " + " · ".join(spec["reactome"]) + ".")
+            if spec.get("cohorts"):
+                lines.append("- Mutation cohorts (cBioPortal, DATABASE): " + " · ".join(
+                    f"{c.get('study','')}: {c.get('mutated_samples','')}/{c.get('profiled','')} ({c.get('pct','')}%)" for c in spec["cohorts"]) + ".")
+            if spec.get("expression_cancer"):
+                lines.append("- Cancer expression (Human Protein Atlas, DATABASE): " + " · ".join(
+                    f"{x.get('cancer','')} {x.get('ptpm','')} pTPM" for x in spec["expression_cancer"][:5]) + ".")
+            if spec.get("dependency"):
+                d = spec["dependency"]
+                lines.append(f"- Dependency (DepMap Chronos, DATABASE, {d.get('release','')}): mean {d['mean']} across {d['n']} lines; {d['frac_dep']}% dependent; strongest {d['min']} in {d['min_line']}.")
+        else:
+            lines.append("(no specimen run in the current session — run Stages 1-4 first for a complete pack)")
+        lines.append("")
+    if "weapon" in want:
+        lines.append("## Weapon choice")
+        weapon = ((sess.get("report") or {}).get("weapon") or "")
+        lines.append(weapon if weapon else f"Job on record: type {job.get('type','—')}, watch gene {job.get('watch_gene','—')}, drugs {[d.get('name') for d in (job.get('drugs') or [])] or '—'}, knockdown {job.get('knockdown_gene','—')}.")
+        lines.append("")
+    if "results" in want:
+        lines.append("## Perturbation results — label: PREDICTED (CellGemma, unverified)")
+        if RESULTS:
+            lines.append("| Perturbation | Cell line | Verdict (includes the watch-gene change) | Top up | Top down |")
+            lines.append("|---|---|---|---|---|")
+            for e in RESULTS:
+                r = e.get("result") or {}
+                up = ", ".join(f"{x.get('gene','')} {x.get('lfc','')}" for x in (r.get("top_up") or [])[:4])
+                dn = ", ".join(f"{x.get('gene','')} {x.get('lfc','')}" for x in (r.get("top_down") or [])[:4])
+                lines.append(f"| {r.get('perturbation','')} | {r.get('cell_line','')} | {r.get('verdict','')} | {up} | {dn} |")
+            lines.append("")
+            lines.append("Full gene-level detail for the newest result is in the lab inbox; top movers are recorded in the project file.")
+        else:
+            lines.append("(no perturbation results in the inbox yet)")
+        lines.append("")
+    if "lit" in want:
+        lines.append("## Literature strip — label: TO READ (gathered, not cited; cite only after reading)")
+        queries = [gene] if gene else []
+        for d in (job.get("drugs") or [])[:3]:
+            if d.get("name"):
+                queries.append(f"{gene} {d['name']}")
+        seen = set()
+        any_lit = False
+        for q in queries:
+            for it in await _europepmc(q):
+                key = it["title"].lower()
+                if key in seen or not it["title"]:
+                    continue
+                seen.add(key)
+                any_lit = True
+                ref = f"PMID {it['pmid']}" if it["pmid"] else (f"DOI {it['doi']}" if it["doi"] else "")
+                lines.append(f"- [{it['year']}] {it['title']} — {it['journal']}. {ref}")
+        if not any_lit:
+            lines.append("(literature service unreachable or no hits at pack time — gather manually before writing)")
+        lines.append("")
+    if "validation" in want:
+        lines.append("## Validation plan (next wet-lab test)")
+        lines.append(f"- Confirm the predicted change at the protein level (e.g. surface {gene or 'target'} by flow cytometry) in a relevant cell line before any functional assay.")
+        lines.append("- Compare against a vehicle control and a positive control; pre-register the readout and threshold.")
+        lines.append("")
+    if "labels" in want:
+        lines.append("## Honesty labels")
+        lines.append("DATABASE = retrieved from a named public database (source + retrieval date above). PREDICTED = CellGemma in-silico output, hypothesis-generating only, never a finding. Nothing in this pack is clinical evidence.")
     md = "\n".join(lines)
     from fastapi.responses import PlainTextResponse
     return PlainTextResponse(md, media_type="text/markdown")
+
+
+@app.get("/api/paperpack.pdf")
+async def paperpack_pdf(gene: str = "", parts: str = ""):
+    """The same pack as a printable PDF (reportlab; text + results table)."""
+    resp = await paperpack(gene=gene, parts=parts)
+    md = resp.body.decode("utf-8")
+    from io import BytesIO
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib import colors
+    buf = BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm,
+                            title=f"Paper Pack — {gene or 'run'}", author="ClooLab Oncology")
+    ss = getSampleStyleSheet()
+    body = ParagraphStyle("body2", parent=ss["BodyText"], fontSize=9.5, leading=13.5)
+    story = []
+    table_rows = []
+    def flush_table():
+        if table_rows:
+            t = Table(table_rows, repeatRows=1, hAlign="LEFT")
+            t.setStyle(TableStyle([("FONTSIZE", (0, 0), (-1, -1), 7.5), ("LEADING", (0, 0), (-1, -1), 9.5),
+                                   ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+                                   ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+                                   ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+            story.append(t)
+            story.append(Spacer(1, 6))
+            table_rows.clear()
+    import html as _html
+    for raw in md.split("\n"):
+        line = raw.rstrip()
+        if line.startswith("|") and line.endswith("|"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if all(set(c) <= set("-: ") for c in cells):
+                continue
+            table_rows.append([Paragraph(_html.escape(c), body) for c in cells])
+            continue
+        flush_table()
+        if line.startswith("# "):
+            story.append(Paragraph(_html.escape(line[2:]), ss["Title"]))
+        elif line.startswith("## "):
+            story.append(Spacer(1, 6))
+            story.append(Paragraph(_html.escape(line[3:]), ss["Heading2"]))
+        elif line.startswith("- "):
+            story.append(Paragraph("• " + _html.escape(line[2:]), body))
+        elif line.strip():
+            story.append(Paragraph(_html.escape(line), body))
+    flush_table()
+    doc.build(story)
+    from fastapi.responses import Response
+    return Response(buf.getvalue(), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="paper-pack-{gene or 'run'}.pdf"'})
 
 
 # ---- Kill switch + protected archive ----
