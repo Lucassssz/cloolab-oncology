@@ -17,12 +17,12 @@ import time
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import Request, FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.27.0")
+app = FastAPI(title="ClooLab Oncology", version="1.28.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.27.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.28.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -725,6 +725,90 @@ async def suggest(gene: str, goal: str = "lower", partners: str = ""):
     return out
 
 
+# ---- Chart generator (SVG figures from results) ----
+# Diverging bar chart per result + a screen dot-plot. Pure string-built
+# SVG: no plotting dependency, tiny files, drops into the paper pack.
+import re as _re
+from xml.sax.saxutils import escape as _xe
+
+
+def _svg_wrap(w, h, inner, title):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<rect width="{w}" height="{h}" rx="10" fill="#0d2733"/>'
+            f'<text x="16" y="24" fill="#e8f6ff" font-family="sans-serif" font-size="13" font-weight="bold">{_xe(title)}</text>'
+            f'{inner}</svg>')
+
+
+def _chart_bars(result: dict) -> str:
+    up = sorted([x for x in (result.get("top_up") or []) if isinstance(x, dict)], key=lambda x: -abs(x.get("lfc", 0)))[:8]
+    dn = sorted([x for x in (result.get("top_down") or []) if isinstance(x, dict)], key=lambda x: -abs(x.get("lfc", 0)))[:8]
+    rows = [(x, 1) for x in sorted(up, key=lambda x: -x.get("lfc", 0))] + [(x, -1) for x in sorted(dn, key=lambda x: x.get("lfc", 0))]
+    W, rowh, top = 780, 22, 44
+    H = top + max(1, len(rows)) * rowh + 26
+    cx = W // 2
+    scale = max([abs(x.get("lfc", 0)) for x, _ in rows] + [0.1])
+    parts = [f'<line x1="{cx}" y1="{top - 6}" x2="{cx}" y2="{H - 20}" stroke="#5b7d8a" stroke-width="1"/>']
+    for i, (x, side) in enumerate(rows):
+        y = top + i * rowh
+        v = x.get("lfc", 0)
+        bw = max(2, int(abs(v) / scale * (cx - 150)))
+        if side > 0:
+            parts.append(f'<rect x="{cx}" y="{y + 3}" width="{bw}" height="{rowh - 7}" fill="#38c8ff"/>')
+            parts.append(f'<text x="{cx + bw + 6}" y="{y + rowh - 7}" fill="#e8f6ff" font-family="sans-serif" font-size="11">{_xe(str(x.get("gene","")))} {v:+.2f}</text>')
+        else:
+            parts.append(f'<rect x="{cx - bw}" y="{y + 3}" width="{bw}" height="{rowh - 7}" fill="#f08c5a"/>')
+            parts.append(f'<text x="{cx - bw - 6}" y="{y + rowh - 7}" fill="#e8f6ff" font-family="sans-serif" font-size="11" text-anchor="end">{_xe(str(x.get("gene","")))} {v:+.2f}</text>')
+    if not rows:
+        parts.append(f'<text x="16" y="{top + 16}" fill="#e8f6ff" font-family="sans-serif" font-size="12">No gene-level movers in this result.</text>')
+    parts.append(f'<text x="16" y="{H - 6}" fill="#8fb7c9" font-family="sans-serif" font-size="10">PREDICTED — CellGemma, unverified. Bar length = predicted log-fold change.</text>')
+    title = (result.get("perturbation") or "Perturbation")[:88]
+    return _svg_wrap(W, H, "".join(parts), title)
+
+
+def _chart_screen(gene: str) -> str:
+    pts = []
+    for e in RESULTS:
+        r = e.get("result") or {}
+        m = _re.search(r"mean predicted change ([+-]?[0-9.]+)", r.get("verdict") or "")
+        if not m:
+            continue
+        label = (r.get("perturbation") or "").split(" (")[0].split(" — ")[0][:44]
+        pts.append((label, float(m.group(1))))
+    pts.sort(key=lambda t: -t[1])
+    W, rowh, top, labw = 780, 24, 44, 300
+    H = top + max(1, len(pts)) * rowh + 26
+    zx = labw + 40
+    span = W - zx - 90
+    scale = max([abs(v) for _, v in pts] + [0.05])
+    parts = [f'<line x1="{zx}" y1="{top - 6}" x2="{zx}" y2="{H - 20}" stroke="#5b7d8a" stroke-width="1"/>']
+    for i, (label, v) in enumerate(pts):
+        y = top + i * rowh + rowh // 2
+        x = zx + int(v / scale * span)
+        parts.append(f'<text x="{labw}" y="{y + 4}" fill="#e8f6ff" font-family="sans-serif" font-size="11" text-anchor="end">{_xe(label)}</text>')
+        parts.append(f'<line x1="{zx}" y1="{y}" x2="{x}" y2="{y}" stroke="#33586a" stroke-width="1"/>')
+        parts.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#38c8ff"/>')
+        parts.append(f'<text x="{x + (10 if v >= 0 else -10)}" y="{y + 4}" fill="#e8f6ff" font-family="sans-serif" font-size="11" text-anchor="{"start" if v >= 0 else "end"}">{v:+.3f}</text>')
+    if not pts:
+        parts.append(f'<text x="16" y="{top + 16}" fill="#e8f6ff" font-family="sans-serif" font-size="12">No screen results with a watch-gene value yet.</text>')
+    parts.append(f'<text x="16" y="{H - 6}" fill="#8fb7c9" font-family="sans-serif" font-size="10">PREDICTED — CellGemma, unverified. Dot = mean predicted change of the watch gene.</text>')
+    return _svg_wrap(W, H, "".join(parts), f"{gene or 'Watch gene'} — screen summary")
+
+
+@app.get("/api/chart/result/{idx}.svg")
+async def chart_result(idx: int):
+    from fastapi.responses import Response
+    if idx < 0 or idx >= len(RESULTS):
+        return Response("no such result", status_code=404, media_type="text/plain")
+    return Response(_chart_bars(RESULTS[idx].get("result") or {}), media_type="image/svg+xml")
+
+
+@app.get("/api/chart/screen.svg")
+async def chart_screen(gene: str = ""):
+    from fastapi.responses import Response
+    g = gene or ((SESSION_MEM or {}).get("gene") or (JOB_MEM or {}).get("watch_gene") or "")
+    return Response(_chart_screen(g.upper()), media_type="image/svg+xml")
+
+
 # ---- Paper Pack (the bridge to cs paper) ----
 # GET /api/paperpack builds a Markdown pack from the live session + job +
 # inbox results + a Europe PMC literature strip. Honesty labels travel
@@ -747,8 +831,9 @@ async def _europepmc(query: str, rows: int = 6) -> list:
 
 
 @app.get("/api/paperpack")
-async def paperpack(gene: str = "", parts: str = ""):
-    want = {x.strip() for x in parts.split(",") if x.strip()} or {"question", "evidence", "weapon", "results", "lit", "validation", "labels"}
+async def paperpack(gene: str = "", parts: str = "", request: Request = None):
+    want = {x.strip() for x in parts.split(",") if x.strip()} or {"question", "evidence", "weapon", "results", "figures", "lit", "validation", "labels"}
+    base = (str(request.base_url) if request is not None else "https://cloolab-oncology-188864734457.asia-northeast1.run.app/")
     sess = SESSION_MEM or {}
     spec = sess.get("spec") or {}
     gene = (gene or sess.get("gene") or (JOB_MEM or {}).get("watch_gene") or "").upper()
@@ -807,6 +892,17 @@ async def paperpack(gene: str = "", parts: str = ""):
             lines.append("Full gene-level detail for the newest result is in the lab inbox; top movers are recorded in the project file.")
         else:
             lines.append("(no perturbation results in the inbox yet)")
+        lines.append("")
+    if "figures" in want:
+        lines.append("## Figures")
+        acc = spec.get("accession") or ""
+        if acc:
+            lines.append(f"- Fig. 1 — Interaction network (STRING): https://string-db.org/api/image/network?identifiers={gene}%0d{acc}&species=9606")
+        if RESULTS:
+            lines.append(f"- Fig. 2 — Screen summary (watch-gene change by perturbation, PREDICTED): {base}api/chart/screen.svg?gene={gene}")
+            lines.append(f"- Fig. 3 — Latest result, top movers (PREDICTED): {base}api/chart/result/0.svg")
+        if not acc and not RESULTS:
+            lines.append("(no figures yet — run a specimen and/or a perturbation first)")
         lines.append("")
     if "lit" in want:
         lines.append("## Literature strip — label: TO READ (gathered, not cited; cite only after reading)")
