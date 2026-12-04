@@ -248,7 +248,7 @@ body.easy-on .easyline{display:block}
 
 <section class="page printable" id="p6">
  <div class="stagehead"><h2>FINAL — EXPERIMENT REPORT</h2><span>FORM DL-REC-01</span></div>
- <div class="exportbar"><button onclick="exportReport()">EXPORT REPORT AS PDF</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
+ <div class="exportbar"><button onclick="exportReport()">EXPORT REPORT AS PDF</button><button onclick="exportPack()">📦 EXPORT PAPER PACK (for cs paper)</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
  <div class="record"><h2>EXPERIMENT REPORT — DRY LAB ANALYSIS</h2><div class="rmeta">LUCAS COMPUTATIONAL ONCOLOGY LABORATORY · FORM DL-REC-01 · SOP-DL-001 REV 1.3 · RESEARCH USE ONLY</div>
  <table>
   <tr><td class="k">QUESTION</td><td id="r-q">—</td></tr>
@@ -626,6 +626,19 @@ async function sendKnockdown(which){
   const d=await r.json();
   if(d.status==='job_set'){window._jobDone=false;window._kdPick=target;renderPicks();toast('🧬 Knockdown job sent — Stage 6 will rehearse removing '+target+'. Run the Colab worker from Stage 6.')}
   else toast('Server did not accept the job.');
+}
+
+async function exportPack(){
+  try{
+    const g=(window._geneNow||'').toUpperCase();
+    const r=await fetch('/api/paperpack?gene='+encodeURIComponent(g));
+    if(!r.ok){toast('Paper pack failed — is the backend deployed?');return}
+    const md=await r.text();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));
+    a.download='paper-pack-'+(g||'run')+'.md';a.click();URL.revokeObjectURL(a.href);
+    toast('📦 Paper pack downloaded — it is also readable by Doraemon straight from this server when you say "cs paper".');
+  }catch(e){toast('Paper pack failed: '+e.message)}
 }
 async function saveSession(){
   if(window._runDead)return;
