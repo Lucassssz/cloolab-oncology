@@ -1,1 +1,42 @@
-[{"accession":"Q14956","gene":"GPNMB","headline":"NVP-BHG712 raised surface GPNMB in all 3 thyroid lines (B-CPAP, IHH-4, TPC-1); CAR T killing enhanced in 2 of 3. LAB-VERIFIED IN PART (CellGemma preprint validation).","id":"001","status":"complete","title":"Can we make GPNMB-low thyroid cancer cells visible to CAR T cells by raising GPNMB?"},{"accession":"P13716","gene":"ALAD","headline":"Pathway walkthrough: ALAD-KO blocks 5-ALA at heme step 2 (no PpIX rise); in WT, PpIX mainly kills when light-activated — fitting the poster's no-synergy result. Next test: PpIX fluorescence WT vs KO.","id":"002","status":"complete","title":"Why did 5-ALA show no synergy with DNA-targeting drugs in A431/A549 (Matsubayashi poster)?"}]
+[
+ {
+  "accession": "Q14956",
+  "gene": "GPNMB",
+  "headline": "NVP-BHG712 raised surface GPNMB in all 3 thyroid lines (B-CPAP, IHH-4, TPC-1); CAR T killing enhanced in 2 of 3. LAB-VERIFIED IN PART (CellGemma preprint validation).",
+  "id": "001",
+  "status": "complete",
+  "title": "Can we make GPNMB-low thyroid cancer cells visible to CAR T cells by raising GPNMB?"
+ },
+ {
+  "accession": "P13716",
+  "gene": "ALAD",
+  "headline": "Pathway walkthrough: ALAD-KO blocks 5-ALA at heme step 2 (no PpIX rise); in WT, PpIX mainly kills when light-activated — fitting the poster's no-synergy result. Next test: PpIX fluorescence WT vs KO.",
+  "id": "002",
+  "status": "complete",
+  "title": "Why did 5-ALA show no synergy with DNA-targeting drugs in A431/A549 (Matsubayashi poster)?"
+ },
+ {
+  "id": "003",
+  "gene": "MSLN",
+  "accession": "Q13421",
+  "status": "in progress",
+  "title": "Can a drug raise surface mesothelin on MSLN-low tumour cells, so CAR T cells can suddenly see and kill them?",
+  "headline": "Knockdown run filed (K562 caveat). Epigenetic screen 1/6 done (Panobinostat: no predicted MSLN movement); 5 drugs remain."
+ },
+ {
+  "id": "004",
+  "gene": "CLDN18",
+  "accession": "P56856",
+  "status": "open",
+  "title": "Claudin-18.2 in gastric/pancreatic cancer — raise, expose, or knock down?",
+  "headline": "Specimen filed (isoform 18.2 caveat). Knockdown job was replaced before running — re-sendable in one tap."
+ },
+ {
+  "id": "005",
+  "gene": "CD274",
+  "accession": "Q9NZQ7",
+  "status": "tested",
+  "title": "Can a drug lower surface PD-L1 on tumour cells, so the immune system can see and kill them again?",
+  "headline": "Knockdown in K562: CD274 +0.000 — K562 barely expresses CD274, result is the line's generic signature. Real routes in the pack: SPOP (destroys PD-L1) and STAT3 (drives it)."
+ }
+]
