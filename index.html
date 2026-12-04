@@ -22,7 +22,9 @@
 .tab.active{color:#12161c;background:linear-gradient(90deg,var(--teal),var(--cyan));box-shadow:0 6px 18px rgba(46,230,168,.35)}
 .tab.done{border-color:var(--teal);color:var(--teal)}
 .page{display:none;padding:20px 16px 6px;max-width:1060px;margin:0 auto}.page.active{display:block;animation:slidein .38s ease}
-#phome{display:none;padding:22px 16px 10px;max-width:1060px;margin:0 auto}#phome.on{display:block;animation:slidein .38s ease}
+#phome{display:none;padding:22px 16px 10px;max-width:1060px;margin:0 auto}
+body.on-home #phome{display:block;animation:slidein .38s ease}
+body.on-home .tabs,body.on-home .nav,body.on-home .plate,body.on-home footer{display:none!important}
 .hometab{flex:0 0 auto;padding:11px 16px;border:2px solid var(--acc,#38c8ff);border-radius:999px;background:transparent;color:var(--txt);font-size:12px;font-weight:700;letter-spacing:.06em;cursor:pointer;white-space:nowrap}
 .homecard{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
 .stagechips{display:flex;gap:8px;flex-wrap:wrap}.stagechips button{flex:1;min-width:120px;padding:10px 6px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--txt);cursor:pointer;font-weight:700;font-size:12px}
@@ -134,7 +136,7 @@ body.easy-on .easyline{display:block}
 .pbar>div{background:linear-gradient(90deg,#38c8ff,#38c8ff);height:14px;border-radius:99px;width:0%;transition:width .6s}
 #gate-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#0e1116;color:#fff;border:2px solid #e8a33d;border-radius:12px;padding:12px 16px;font-size:14.5px;z-index:999;max-width:88vw;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
 #s5 label{margin-top:9px}
-</style></head><body class="easy-on">
+</style></head><body class="easy-on on-home">
 
 <div class="plate"><div><h1>🧬 <span class="grad">LUCAS DRY LAB</span> · COMPUTATIONAL ONCOLOGY</h1><div class="sub">DRY LAB SYSTEM · PLAYFUL LAB EDITION</div></div><div class="flasks"><div class="flask"><i></i><i></i><i></i></div><div class="flask f2"><i></i><i></i><i></i></div><div class="flask f3"><i></i><i></i><i></i></div></div><label class="switch"><input type="checkbox" id="easyToggle" checked onchange="document.body.classList.toggle('easy-on',this.checked)"> EASY WORDS</label><div class="meta">OPERATOR: L. LIM<br>SYSTEM REV: 1.5.6 · SOP-DL-001</div></div>
 
@@ -161,25 +163,11 @@ body.easy-on .easyline{display:block}
  <div class="homecard">
   <h3 style="margin:0 0 6px">🔬 On the bench now</h3>
   <div id="home-status">Reading the bench…</div>
-  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-   <button class="s5btn" onclick="enterLab(0)">▶ ENTER THE LAB</button>
-   <button class="s5btn secondary" onclick="enterLab(6)">📄 GO TO REPORT</button>
-  </div>
+  <div id="home-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"></div>
  </div>
  <div class="homecard">
-  <h3 style="margin:0 0 8px">🗺️ How the lab works</h3>
-  <div class="stagechips">
-   <button onclick="enterLab(0)">1 · 🧪 Identify</button>
-   <button onclick="enterLab(1)">2 · 🔬 Structure</button>
-   <button onclick="enterLab(2)">3 · 🕸️ Network</button>
-   <button onclick="enterLab(3)">4 · 👥 Cohorts</button>
-   <button onclick="enterLab(4)">5 · ⚔️ Choose the Weapon</button>
-   <button onclick="enterLab(5)">6 · 🧫 Perturbation</button>
-   <button onclick="enterLab(6)">7 · 📄 Report</button>
-  </div>
- </div>
- <div class="homecard">
-  <h3 style="margin:0 0 6px">🧊 In the fridge — saved experiments</h3>
+  <h3 style="margin:0 0 6px">🕘 Experiment history</h3>
+  <p style="margin:0 0 8px;opacity:.8">Tap an experiment to reopen it in the lab.</p>
   <div id="home-fridge">…</div>
  </div>
  <div class="homecard">
@@ -324,7 +312,7 @@ body.easy-on .easyline{display:block}
 <script>
 let cur=0,ran=false;const R={};
 const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
-function go(n){const hm=document.getElementById('phome');if(hm)hm.classList.remove('on');if(n===6&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===5||n===6){fetchResults()}if(n===5){loadJob();updateJobStatus()}if(n===4){prepWeapon()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
+function go(n){document.body.classList.remove('on-home');if(n===6&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===5||n===6){fetchResults()}if(n===5){loadJob();updateJobStatus()}if(n===4){prepWeapon()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
 async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur+d===6)await updateJobStatus();if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
 tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();if(n===6)await updateJobStatus();go(n)});
 function fillLocal(key){
@@ -739,11 +727,18 @@ async function restoreSession(){
 function showHome(){
   pages.forEach(function(pg){pg.classList.remove('active')});
   tabs.forEach(function(t){t.classList.remove('active')});
-  document.getElementById('phome').classList.add('on');
+  document.body.classList.add('on-home');
   window.scrollTo({top:0,behavior:'smooth'});
   refreshHome();
 }
-function enterLab(n){document.getElementById('phome').classList.remove('on');go(n)}
+function enterLab(n){document.body.classList.remove('on-home');go(n)}
+async function reopenAndEnter(i){await openTube(i);enterLab(0)}
+async function newExperiment(){
+  try{await fetch('/api/kill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'save'})})}catch(e){}
+  await doKill('delete');
+  toast('➕ New experiment started — the previous run is in your experiment history.');
+  enterLab(0);
+}
 async function refreshHome(){
   const st=document.getElementById('home-status');
   try{
@@ -751,20 +746,23 @@ async function refreshHome(){
     const job=await (await fetch('/api/job')).json();
     const res=await (await fetch('/api/results')).json();
     const n=(res.results||[]).length;
+    const act=document.getElementById('home-actions');
     if(sess&&sess.gene){
       st.innerHTML='<b>'+sess.gene+'</b>'+(sess.question?' — '+sess.question:'')+'<br><span style="opacity:.85">Job on record: '+(job.type||'—')+(job.watch_gene?' · watch '+job.watch_gene:'')+' · Results in inbox: '+n+'</span>';
+      act.innerHTML='<button class="s5btn" onclick="enterLab(0)">▶ CONTINUE THIS EXPERIMENT</button><button class="s5btn secondary" onclick="newExperiment()">➕ CREATE NEW EXPERIMENT (ends &amp; saves this one)</button>';
     }else{
-      st.innerHTML='The bench is clear — no experiment in progress. Start one from Stage 1: type a gene, ask your question, run.';
+      st.innerHTML='The bench is clear — no experiment in progress.';
+      act.innerHTML='<button class="s5btn" onclick="enterLab(0)">➕ CREATE NEW EXPERIMENT</button>';
     }
-  }catch(e){st.textContent='Bench state unavailable offline (the full lab runs on the Cloud Run site).'}
+  }catch(e){st.textContent='Bench state unavailable offline (the full lab runs on the Cloud Run site).';const act2=document.getElementById('home-actions');if(act2)act2.innerHTML='<button class="s5btn" onclick="enterLab(0)">➕ CREATE NEW EXPERIMENT</button>'}
   const fr=document.getElementById('home-fridge');
   try{
     const arch=(await (await fetch('/api/archive')).json()).archive||[];
     fr.innerHTML=arch.length?arch.map(function(e,i){
       const g=((e.session||{}).gene)||((e.job||{}).watch_gene)||'run';
       const when=new Date((e.saved_at||0)*1000).toLocaleString();
-      return '<div class="wp-row"><span>'+(e.kind==='protected'?'🔒':'🧪')+' <b>'+g+'</b> · '+when+'</span><button class="s5btn small" onclick="openTube('+i+');enterLab(0)">REOPEN</button></div>';
-    }).join(''):'No saved experiments yet — 🏁 END THIS EXPERIMENT files one here.';
+      return '<div class="wp-row"><span>'+(e.kind==='protected'?'🔒':'🧪')+' <b>'+g+'</b> · '+when+'</span><button class="s5btn small" onclick="reopenAndEnter('+i+')">REOPEN</button></div>';
+    }).join(''):'No experiments yet — create your first one above.';
   }catch(e){fr.textContent='Fridge unavailable offline.'}
   const pj=document.getElementById('home-projects');
   try{
