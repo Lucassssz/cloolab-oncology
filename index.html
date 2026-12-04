@@ -373,7 +373,7 @@ async function openTube(i){
     document.getElementById('uid').value=sess.uid||sess.gene||'';
     if(sess.question)document.getElementById('qtext').value=sess.question;
     if(sess.screens){s1.innerHTML=sess.screens.s1||s1.innerHTML;s2.innerHTML=sess.screens.s2||s2.innerHTML;s3.innerHTML=sess.screens.s3||s3.innerHTML;s4.innerHTML=sess.screens.s4||s4.innerHTML}
-    if(sess.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',sess.report.q);set('r-spec',sess.report.spec);set('r-s1',sess.report.s1);set('r-s2',sess.report.s2);set('r-s3',sess.report.s3);set('r-s4',sess.report.s4);set('r-weapon',sess.report.weapon);if(sess.report.picks){window._picks=sess.report.picks;window._kdPick=sess.report.kd||'';window._goal=sess.report.goal||'lower';renderPicks()}}
+    if(sess.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',sess.report.q);set('r-spec',sess.report.spec);set('r-s1',sess.report.s1);set('r-s2',sess.report.s2);set('r-s3',sess.report.s3);set('r-s4',sess.report.s4);set('r-weapon',sess.report.weapon);if(sess.report.picks){window._picks=sess.report.picks;window._picksSent=!!sess.report.picksSent;window._kdPick=sess.report.kd||'';window._goal=sess.report.goal||'lower';renderPicks()}}
     window._geneNow=sess.gene||'';if(sess.spec)window._spec=sess.spec;ran=true;
     toast('🧪 Run reopened from its test tube — '+(sess.gene||'')+'.');go(1);
   }catch(e){toast('Reopen failed: '+e.message)}
@@ -549,7 +549,7 @@ async function doKill(mode){
 }
 
 
-window._goal='lower';window._picks=[];window._suggest=null;window._kdPick='';
+window._goal='lower';window._picks=[];window._picksSent=false;window._suggest=null;window._kdPick='';
 function setGoal(g){
   window._goal=g;
   document.querySelectorAll('.goalbtn').forEach(function(b){b.style.background=(b.dataset.goal===g)?'#38c8ff':'';b.style.color=(b.dataset.goal===g)?'#10141a':''});
@@ -599,7 +599,7 @@ async function checkRunnable(){
 }
 function weaponText(){
   const parts=[];
-  if(window._picks.length)parts.push('Drugs: '+window._picks.map(function(x){return x.name+' (via '+x.via+'; '+x.source+')'}).join(', '));
+  if(window._picks.length)parts.push((window._picksSent?'Drugs sent to Stage 6: ':'Drugs added as picks — NOT sent, never run: ')+window._picks.map(function(x){return x.name+' (via '+x.via+'; '+x.source+')'}).join(', '));
   if(window._kdPick)parts.push('Knockdown: '+window._kdPick);
   if(!parts.length)return '';
   return 'Goal: '+({raise:'RAISE',lower:'LOWER',kill:'KILL cells depending on'})[window._goal]+' '+(window._geneNow||'')+'. '+parts.join(' · ')+'.';
@@ -613,10 +613,10 @@ function renderPicks(){
 function addPick(gi,ii){
   const g=window._suggest.groups[gi],it=g.items[ii];
   if(window._picks.some(function(x){return x.name===it.name}))return;
-  window._picks.push({name:it.name,via:g.via,action:it.action,source:it.source,smiles:it.smiles||''});
+  window._picks.push({name:it.name,via:g.via,action:it.action,source:it.source,smiles:it.smiles||''});window._picksSent=false;
   renderPicks();toast('💊 Picked: '+it.name);
 }
-function dropPick(i){window._picks.splice(i,1);renderPicks()}
+function dropPick(i){window._picks.splice(i,1);window._picksSent=false;renderPicks()}
 async function sendPicks(){
   if(!window._picks.length){toast('Pick at least one drug first — or use the knockdown bench.');return}
   const drugs=[],skipped=[];
@@ -635,7 +635,7 @@ async function sendPicks(){
   const job={type:'drug_screen',watch_gene:(window._geneNow||'').toUpperCase(),drugs:drugs,knockdown_gene:'',cells:[0,1,2]};
   const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
   const d=await r.json();
-  if(d.status==='job_set'){window._jobDone=false;toast('📤 Picks sent — Stage 6 now holds a '+drugs.length+'-drug job'+(skipped.length?(' · skipped (not small molecules): '+skipped.join(', ')):'')+'. Run the Colab worker from Stage 6.');renderPicks()}
+  if(d.status==='job_set'){window._jobDone=false;window._picksSent=true;renderPicks();toast('📤 Picks sent — Stage 6 now holds a '+drugs.length+'-drug job'+(skipped.length?(' · skipped (not small molecules): '+skipped.join(', ')):'')+'. Run the Colab worker from Stage 6.');renderPicks()}
   else toast('Server did not accept the job.');
 }
 async function sendKnockdown(which){
@@ -674,7 +674,7 @@ async function saveSession(){
     const payload={question:document.getElementById('qtext').value,uid:document.getElementById('uid').value,
       gene:window._geneNow||'',spec:window._spec||null,
       screens:{s1:s1.innerHTML,s2:s2.innerHTML,s3:s3.innerHTML,s4:s4.innerHTML},
-      report:{weapon:g('r-weapon'),picks:window._picks,kd:window._kdPick,goal:window._goal,q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
+      report:{weapon:g('r-weapon'),picks:window._picks,picksSent:!!window._picksSent,kd:window._kdPick,goal:window._goal,q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
     if(!payload.gene)return;
     await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   }catch(e){}
@@ -686,7 +686,7 @@ async function restoreSession(){
     document.getElementById('uid').value=d.uid||d.gene;
     if(d.question)document.getElementById('qtext').value=d.question;
     if(d.screens){s1.innerHTML=d.screens.s1||s1.innerHTML;s2.innerHTML=d.screens.s2||s2.innerHTML;s3.innerHTML=d.screens.s3||s3.innerHTML;s4.innerHTML=d.screens.s4||s4.innerHTML}
-    if(d.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',d.report.q);set('r-spec',d.report.spec);set('r-s1',d.report.s1);set('r-s2',d.report.s2);set('r-s3',d.report.s3);set('r-s4',d.report.s4);set('r-weapon',d.report.weapon);set('r-s5',d.report.s5);set('r-conc',d.report.conc);if(d.report.picks){window._picks=d.report.picks;window._kdPick=d.report.kd||'';window._goal=d.report.goal||'lower';renderPicks()}}
+    if(d.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',d.report.q);set('r-spec',d.report.spec);set('r-s1',d.report.s1);set('r-s2',d.report.s2);set('r-s3',d.report.s3);set('r-s4',d.report.s4);set('r-weapon',d.report.weapon);set('r-s5',d.report.s5);set('r-conc',d.report.conc);if(d.report.picks){window._picks=d.report.picks;window._picksSent=!!d.report.picksSent;window._kdPick=d.report.kd||'';window._goal=d.report.goal||'lower';renderPicks()}}
     window._geneNow=d.gene;if(d.spec)window._spec=d.spec;ran=true;
   }catch(e){}
 }
