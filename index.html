@@ -150,7 +150,7 @@ body.easy-on .easyline{display:block}
  <div class="chips"><button class="chip" onclick="applyTemplate(0)">🎯 Raise THIS protein for CAR T</button><button class="chip" onclick="applyTemplate(1)">🧪 Drug combo on THIS protein — beat the sum?</button><button class="chip" onclick="applyTemplate(2)">🔌 Knock out THIS gene — what breaks?</button><button class="chip" onclick="applyTemplate(3)">🧬 Is THIS gene overactive in tumours?</button></div>
  <button class="autobtn" style="background:linear-gradient(90deg,#2ee6a8,#38c8ff);color:#08222b" onclick="run().then(()=>go(1))">▶ RUN STAGE 1 NOW</button>
  <button class="autobtn" onclick="autoRun()">⏩ AUTO-RUN ALL STAGES</button>
- <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — FINISHED PROJECTS (TAP A TUBE TO REOPEN)</h4><div class="tubes" id="shelf"></div></div></div>
+ <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — SAVED RUNS (TAP A TUBE TO REOPEN · ✕ DELETES IT)</h4><div class="tubes" id="shelf"></div><p style="margin:6px 0 0;opacity:.85">Tubes are added when you 🛑 KILL RUN and choose SAVE or PROTECT. They live on the server — same fridge on every device.</p></div></div>
  <div class="qbar" id="qbar"></div><div style="height:14px"></div>
  <div class="machine"><div class="mfr"><b>SEQUENCER SQ-100</b><span>CAL DUE 2027-03</span></div><div class="vents"></div><h3>Sequence Identification</h3><p class="model">RESULT OF STAGE 1</p><p class="status"><span class="led"></span>READY</p><div class="screen" id="s1">Awaiting specimen. Use NEXT STAGE to run and proceed — identification runs when you leave this stage.</div><p class="easyline" id="e1">Easy words: this stage tells you WHO the worker is — its name, its job, its size.</p></div>
 </section>
@@ -213,10 +213,7 @@ body.easy-on .easyline{display:block}
   <div id="cg-results" style="margin-top:8px"></div>
   <p style="margin:8px 0 0;opacity:.85">The report step stays <b>locked</b> until the current job's results have all arrived — no more jumping ahead of a running Colab.</p>
  </div>
- <div class="s5card">
-  <h4>🖥️ MY DESKTOP — SAVED RUNS &amp; HISTORY</h4>
-  <p style="margin:4px 0">Every run you kill-and-save lands here as a snapshot (🔒 = protected: future runs cannot touch it). Kept on the server, visible on any device.</p>
-  <div id="desktop-list">Loading your desktop…</div>
+ <div class="s5card"><h4>🧪 SAVED RUNS</h4><p style="margin:4px 0">Runs you kill-and-save become <b>test tubes in the specimen fridge</b> (Stage 1 page) — tap a tube there to reopen its run, ✕ on a tube deletes it.</p></div>
  </div>
  </div><p class="easyline" id="e5">Easy words: this stage REHEARSES a poke in the computer — a drug or a gene knockout — and predicts how the cell answers, before any real lab work.</p></div>
 </section>
@@ -256,7 +253,7 @@ body.easy-on .easyline{display:block}
 <script>
 let cur=0,ran=false;const R={};
 const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
-function go(n){if(n===5&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}if(n===4){loadJob();updateJobStatus();loadDesktop()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
+function go(n){if(n===5&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}if(n===4){loadJob();updateJobStatus()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
 async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur+d===5)await updateJobStatus();if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
 tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();if(n===5)await updateJobStatus();go(n)});
 function fillLocal(key){
@@ -321,9 +318,46 @@ async function resolveId(raw){
  return up;
 }
 const SHELF=[];
-function renderShelf(){document.getElementById('shelf').innerHTML=SHELF.map((t,i)=>'<button class="tube" onclick="openTube('+i+')"><div class="glass" style="--tc:'+t[2]+'"></div><span>'+t[0]+'<br>'+t[3]+'</span></button>').join('')}
-function addTube(g,id){if(g&&g!=='—'&&!SHELF.some(t=>t[1]===id)){SHELF.push([g,id,'#38c8ff','Saved run']);renderShelf()}}
-function openTube(i){document.getElementById('uid').value=SHELF[i][1];ran=false;run().then(()=>go(1))}
+let TUBES=[];
+function renderShelf(){
+  const el=document.getElementById('shelf');if(!el)return;
+  if(!TUBES.length){el.innerHTML='<span style="opacity:.75">Fridge empty — kill-and-save a run and its test tube appears here.</span>';return}
+  el.innerHTML=TUBES.map(function(en,i){
+    const sess=en.session||{},job=en.job||{};
+    const gene=sess.gene||job.watch_gene||job.knockdown_gene||'—';
+    const when=new Date((en.saved_at||0)*1000).toLocaleDateString();
+    const col=en.kind==='protected'?'#e8a33d':'#38c8ff';
+    const tag=en.kind==='protected'?'🔒 protected':'💾 saved';
+    return '<span style="display:inline-block;position:relative;margin:2px"><button class="tube" onclick="openTube('+i+')"><div class="glass" style="--tc:'+col+'"></div><span>'+gene+'<br>'+tag+' · '+when+'</span></button><button onclick="deleteTube('+i+')" title="Delete this saved run" style="position:absolute;top:-4px;right:-4px;background:#8e1f1f;color:#fff;border:1px solid #c33;border-radius:50%;width:20px;height:20px;line-height:1;cursor:pointer;font-size:12px">✕</button></span>';
+  }).join('');
+}
+async function loadShelf(){
+  try{const r=await fetch('/api/archive');const d=await r.json();TUBES=d.archive||[];renderShelf()}catch(e){}
+}
+function addTube(){loadShelf()}
+async function openTube(i){
+  try{
+    const r=await fetch('/api/archive/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});
+    const d=await r.json();
+    if(d.status!=='restored'){toast('Could not reopen that tube.');return}
+    const sess=d.session||{};
+    document.getElementById('uid').value=sess.uid||sess.gene||'';
+    if(sess.question)document.getElementById('qtext').value=sess.question;
+    if(sess.screens){s1.innerHTML=sess.screens.s1||s1.innerHTML;s2.innerHTML=sess.screens.s2||s2.innerHTML;s3.innerHTML=sess.screens.s3||s3.innerHTML;s4.innerHTML=sess.screens.s4||s4.innerHTML}
+    if(sess.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',sess.report.q);set('r-spec',sess.report.spec);set('r-s1',sess.report.s1);set('r-s2',sess.report.s2);set('r-s3',sess.report.s3);set('r-s4',sess.report.s4)}
+    window._geneNow=sess.gene||'';if(sess.spec)window._spec=sess.spec;ran=true;
+    toast('🧪 Run reopened from its test tube — '+(sess.gene||'')+'.');go(1);
+  }catch(e){toast('Reopen failed: '+e.message)}
+}
+async function deleteTube(i){
+  if(!confirm('Delete this saved run (test tube) permanently?'))return;
+  try{
+    const r=await fetch('/api/archive/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});
+    const d=await r.json();
+    toast(d.status==='deleted'?'🗑️ Test tube deleted.':'Nothing deleted.');
+    loadShelf();
+  }catch(e){toast('Delete failed: '+e.message)}
+}
 function geneSymbol(){
  const raw=document.getElementById('uid').value.trim().toUpperCase();
  if(LOCAL[raw])return raw;
@@ -476,35 +510,12 @@ async function doKill(mode){
       const io=document.getElementById('incout');if(io)io.textContent='Unit idle.';
       document.getElementById('uid').value='';document.getElementById('qtext').value='';
       window._spec=null;window._geneNow='';window._cg=null;ran=false;window._jobDone=false;
-      loadJob();updateJobStatus();loadDesktop();
+      loadJob();updateJobStatus();loadShelf();
     }
-    toast(mode==='save'?'🛑 Run killed — a snapshot was saved to MY DESKTOP (below Stage 5) and the data stays on the server.':(mode==='protect'?'🛑 Run killed — a protected copy is archived ('+(d.protected_runs||0)+' protected run(s)); workspace cleared for the next run.':'🛑 Run killed and DELETED — session, results and job wiped everywhere.'));
+    toast(mode==='save'?'🛑 Run killed — saved as a test tube in the specimen fridge (Stage 1 page); the data also stays on the server.':(mode==='protect'?'🛑 Run killed — a 🔒 protected test tube is in the fridge ('+(d.protected_runs||0)+' saved run(s) total); workspace cleared for the next run.':'🛑 Run killed and DELETED — session, results and job wiped everywhere.'));
   }catch(e){toast('Kill request failed: '+e.message)}
 }
 
-async function loadDesktop(){
-  const el=document.getElementById('desktop-list');if(!el)return;
-  try{
-    const r=await fetch('/api/archive');const d=await r.json();const a=d.archive||[];
-    if(!a.length){el.innerHTML='Nothing saved yet — kill a run with SAVE or PROTECT and its snapshot appears here.';return}
-    el.innerHTML=a.map(function(en,i){
-      const sess=en.session||{},job=en.job||{};
-      const gene=sess.gene||job.watch_gene||job.knockdown_gene||'—';
-      const when=new Date((en.saved_at||0)*1000).toLocaleString();
-      const badge=en.kind==='protected'?'🔒 PROTECTED':'💾 SAVED';
-      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed #2a4a55;padding:7px 0"><span><b>'+badge+'</b> · '+when+'<br>'+gene+' · '+(job.type||'run')+' · '+((en.results||[]).length)+' result(s)</span><button onclick="deleteDesktop('+i+')" style="background:#8e1f1f;color:#fff;border:1px solid #c33;border-radius:8px;padding:6px 10px;cursor:pointer">🗑️ Delete</button></div>';
-    }).join('');
-  }catch(e){el.textContent='Desktop unavailable offline.'}
-}
-async function deleteDesktop(i){
-  if(!confirm('Delete this saved run from your desktop? This cannot be undone.'))return;
-  try{
-    const r=await fetch('/api/archive/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});
-    const d=await r.json();
-    toast(d.status==='deleted'?'🗑️ Saved run deleted from your desktop.':'Nothing deleted — entry not found.');
-    loadDesktop();
-  }catch(e){toast('Delete failed: '+e.message)}
-}
 async function saveSession(){
   if(window._runDead)return;
   try{
@@ -548,7 +559,7 @@ async function fetchResults(){
 }
 function rerunStage(n){if(n===4){incubate()}else if(n===6){compare()}else{run()}}
 document.querySelectorAll('.stagehead').forEach((el,i)=>{const b=document.createElement('button');b.className='rerun';b.textContent='↻ RERUN THIS STAGE';b.onclick=()=>rerunStage(i);el.appendChild(b)});
-renderShelf();
+loadShelf();
 go(0);
 run();
 </script><div id="gate-toast"></div>
@@ -557,8 +568,8 @@ run();
   <h3 style="margin:0 0 6px">🛑 Kill this run?</h3>
   <p id="kill-state" style="margin:4px 0 12px;opacity:.9">…</p>
   <p style="margin:4px 0">Killing stops <b>everything</b>: this page's work, the Stage 5 programme, and the Colab worker (it checks the kill switch between steps and halts; late results are refused). What should happen to the run's data?</p>
-  <button class="s5btn" onclick="doKill('save')">💾 KILL AND SAVE — a snapshot goes to My Desktop (below Stage 5); data also stays on the server</button>
-  <button class="s5btn" onclick="doKill('protect')">🔒 KILL, SAVE AND PROTECT — archive a copy future runs cannot touch, then clear the workspace</button>
+  <button class="s5btn" onclick="doKill('save')">💾 KILL AND SAVE — the run becomes a test tube in the specimen fridge; data also stays on the server</button>
+  <button class="s5btn" onclick="doKill('protect')">🔒 KILL, SAVE AND PROTECT — a protected test tube in the fridge that future runs cannot touch; workspace cleared</button>
   <button class="s5btn" onclick="doKill('delete')" style="background:#8e1f1f;color:#fff">🗑️ KILL AND DELETE — wipe the session, all results and the job, everywhere</button>
   <button class="s5btn secondary" onclick="closeKill()">Cancel — keep running</button>
  </div>
