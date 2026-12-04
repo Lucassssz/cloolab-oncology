@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.19.0")
+app = FastAPI(title="ClooLab Oncology", version="1.20.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.19.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.20.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -460,6 +460,55 @@ async def post_job(payload: dict):
     JOB_MEM = job
     await _fs_job_save(job)
     return {"status": "job_set", "job": job}
+
+
+SESSION_MEM = None
+
+
+async def _fs_session_save(sess: dict):
+    try:
+        project, token = await _fs_client()
+        url = (f"https://firestore.googleapis.com/v1/projects/{project}"
+               f"/databases/(default)/documents/cloolab_state/session")
+        body = {"fields": {"session": {"stringValue": json.dumps(sess)},
+                           "updated": {"integerValue": str(sess.get("updated", 0))}}}
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            await c.patch(url, json=body, headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        pass
+
+
+async def _fs_session_load():
+    try:
+        project, token = await _fs_client()
+        url = (f"https://firestore.googleapis.com/v1/projects/{project}"
+               f"/databases/(default)/documents/cloolab_state/session")
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            r = await c.get(url, headers={"Authorization": f"Bearer {token}"})
+            f = (r.json().get("fields") or {})
+            if "session" in f:
+                return json.loads(f["session"]["stringValue"])
+    except Exception:
+        pass
+    return None
+
+
+@app.get("/api/session")
+async def get_session():
+    global SESSION_MEM
+    if SESSION_MEM is None:
+        SESSION_MEM = await _fs_session_load() or {}
+    return SESSION_MEM
+
+
+@app.post("/api/session")
+async def post_session(payload: dict):
+    global SESSION_MEM
+    sess = dict(payload or {})
+    sess["updated"] = int(time.time())
+    SESSION_MEM = sess
+    await _fs_session_save(sess)
+    return {"status": "session_saved", "updated": sess["updated"]}
 
 
 @app.get("/")
