@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.28.0")
+app = FastAPI(title="ClooLab Oncology", version="1.29.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.28.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.29.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -734,8 +734,8 @@ from xml.sax.saxutils import escape as _xe
 
 def _svg_wrap(w, h, inner, title):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
-            f'<rect width="{w}" height="{h}" rx="10" fill="#0d2733"/>'
-            f'<text x="16" y="24" fill="#e8f6ff" font-family="sans-serif" font-size="13" font-weight="bold">{_xe(title)}</text>'
+            f'<rect width="{w}" height="{h}" rx="10" fill="#171b21"/>'
+            f'<text x="16" y="24" fill="#eef4f8" font-family="sans-serif" font-size="13" font-weight="bold">{_xe(title)}</text>'
             f'{inner}</svg>')
 
 
@@ -747,20 +747,20 @@ def _chart_bars(result: dict) -> str:
     H = top + max(1, len(rows)) * rowh + 26
     cx = W // 2
     scale = max([abs(x.get("lfc", 0)) for x, _ in rows] + [0.1])
-    parts = [f'<line x1="{cx}" y1="{top - 6}" x2="{cx}" y2="{H - 20}" stroke="#5b7d8a" stroke-width="1"/>']
+    parts = [f'<line x1="{cx}" y1="{top - 6}" x2="{cx}" y2="{H - 20}" stroke="#5c6672" stroke-width="1"/>']
     for i, (x, side) in enumerate(rows):
         y = top + i * rowh
         v = x.get("lfc", 0)
         bw = max(2, int(abs(v) / scale * (cx - 150)))
         if side > 0:
             parts.append(f'<rect x="{cx}" y="{y + 3}" width="{bw}" height="{rowh - 7}" fill="#38c8ff"/>')
-            parts.append(f'<text x="{cx + bw + 6}" y="{y + rowh - 7}" fill="#e8f6ff" font-family="sans-serif" font-size="11">{_xe(str(x.get("gene","")))} {v:+.2f}</text>')
+            parts.append(f'<text x="{cx + bw + 6}" y="{y + rowh - 7}" fill="#eef4f8" font-family="sans-serif" font-size="11">{_xe(str(x.get("gene","")))} {v:+.2f}</text>')
         else:
             parts.append(f'<rect x="{cx - bw}" y="{y + 3}" width="{bw}" height="{rowh - 7}" fill="#f08c5a"/>')
-            parts.append(f'<text x="{cx - bw - 6}" y="{y + rowh - 7}" fill="#e8f6ff" font-family="sans-serif" font-size="11" text-anchor="end">{_xe(str(x.get("gene","")))} {v:+.2f}</text>')
+            parts.append(f'<text x="{cx - bw - 6}" y="{y + rowh - 7}" fill="#eef4f8" font-family="sans-serif" font-size="11" text-anchor="end">{_xe(str(x.get("gene","")))} {v:+.2f}</text>')
     if not rows:
-        parts.append(f'<text x="16" y="{top + 16}" fill="#e8f6ff" font-family="sans-serif" font-size="12">No gene-level movers in this result.</text>')
-    parts.append(f'<text x="16" y="{H - 6}" fill="#8fb7c9" font-family="sans-serif" font-size="10">PREDICTED — CellGemma, unverified. Bar length = predicted log-fold change.</text>')
+        parts.append(f'<text x="16" y="{top + 16}" fill="#eef4f8" font-family="sans-serif" font-size="12">No gene-level movers in this result.</text>')
+    parts.append(f'<text x="16" y="{H - 6}" fill="#9aa7b4" font-family="sans-serif" font-size="10">PREDICTED — CellGemma, unverified. Bar length = predicted log-fold change.</text>')
     title = (result.get("perturbation") or "Perturbation")[:88]
     return _svg_wrap(W, H, "".join(parts), title)
 
@@ -780,17 +780,17 @@ def _chart_screen(gene: str) -> str:
     zx = labw + 40
     span = W - zx - 90
     scale = max([abs(v) for _, v in pts] + [0.05])
-    parts = [f'<line x1="{zx}" y1="{top - 6}" x2="{zx}" y2="{H - 20}" stroke="#5b7d8a" stroke-width="1"/>']
+    parts = [f'<line x1="{zx}" y1="{top - 6}" x2="{zx}" y2="{H - 20}" stroke="#5c6672" stroke-width="1"/>']
     for i, (label, v) in enumerate(pts):
         y = top + i * rowh + rowh // 2
         x = zx + int(v / scale * span)
-        parts.append(f'<text x="{labw}" y="{y + 4}" fill="#e8f6ff" font-family="sans-serif" font-size="11" text-anchor="end">{_xe(label)}</text>')
-        parts.append(f'<line x1="{zx}" y1="{y}" x2="{x}" y2="{y}" stroke="#33586a" stroke-width="1"/>')
+        parts.append(f'<text x="{labw}" y="{y + 4}" fill="#eef4f8" font-family="sans-serif" font-size="11" text-anchor="end">{_xe(label)}</text>')
+        parts.append(f'<line x1="{zx}" y1="{y}" x2="{x}" y2="{y}" stroke="#39424e" stroke-width="1"/>')
         parts.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#38c8ff"/>')
-        parts.append(f'<text x="{x + (10 if v >= 0 else -10)}" y="{y + 4}" fill="#e8f6ff" font-family="sans-serif" font-size="11" text-anchor="{"start" if v >= 0 else "end"}">{v:+.3f}</text>')
+        parts.append(f'<text x="{x + (10 if v >= 0 else -10)}" y="{y + 4}" fill="#eef4f8" font-family="sans-serif" font-size="11" text-anchor="{"start" if v >= 0 else "end"}">{v:+.3f}</text>')
     if not pts:
-        parts.append(f'<text x="16" y="{top + 16}" fill="#e8f6ff" font-family="sans-serif" font-size="12">No screen results with a watch-gene value yet.</text>')
-    parts.append(f'<text x="16" y="{H - 6}" fill="#8fb7c9" font-family="sans-serif" font-size="10">PREDICTED — CellGemma, unverified. Dot = mean predicted change of the watch gene.</text>')
+        parts.append(f'<text x="16" y="{top + 16}" fill="#eef4f8" font-family="sans-serif" font-size="12">No screen results with a watch-gene value yet.</text>')
+    parts.append(f'<text x="16" y="{H - 6}" fill="#9aa7b4" font-family="sans-serif" font-size="10">PREDICTED — CellGemma, unverified. Dot = mean predicted change of the watch gene.</text>')
     return _svg_wrap(W, H, "".join(parts), f"{gene or 'Watch gene'} — screen summary")
 
 

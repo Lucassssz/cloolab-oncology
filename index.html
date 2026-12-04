@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lucas Computational Oncology Laboratory — Dry Lab System v1.4</title>
 <style>
-:root{--bg:#0e1a2e;--bg2:#16283f;--txt:#f2f7ff;--mut:#a9c2d8;--teal:#2ee6a8;--cyan:#38c8ff;--violet:#9a7bff;--amber:#ffb347;--coral:#ff7a90;--yellow:#ffe066}
-*{box-sizing:border-box}body{margin:0;color:var(--txt);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -5%,#1d3f66 0,transparent 60%),radial-gradient(800px 500px at 90% 0,#14324a 0,transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2));min-height:100vh}
+:root{--bg:#0b0d10;--bg2:#12161c;--txt:#eef4f8;--mut:#9aa7b4;--teal:#38c8ff;--cyan:#38c8ff;--violet:#7dd3fc;--amber:#ffb347;--coral:#ff7a90;--yellow:#ffe066}
+*{box-sizing:border-box}body{margin:0;color:var(--txt);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 500px at 15% -5%,#232a33 0,transparent 60%),radial-gradient(800px 500px at 90% 0,#161c23 0,transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2));min-height:100vh}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes bub{0%{transform:translateY(0) scale(1);opacity:0}15%{opacity:.9}100%{transform:translateY(-46px) scale(1.25);opacity:0}}
 @keyframes slidein{from{opacity:0;transform:translateX(26px) scale(.995)}to{opacity:1;transform:none}}
@@ -15,11 +15,11 @@
 .flask{position:relative;width:34px;height:44px;border:3px solid #bfe3ff;border-top:0;border-radius:0 0 14px 14px;background:linear-gradient(180deg,transparent 35%,var(--teal) 35%);animation:floaty 3.2s ease-in-out infinite;overflow:visible}
 .flask.f2{background:linear-gradient(180deg,transparent 45%,var(--violet) 45%);animation-delay:.5s}.flask.f3{background:linear-gradient(180deg,transparent 55%,var(--amber) 55%);animation-delay:1s}
 .flask i{position:absolute;left:8px;bottom:6px;width:7px;height:7px;border-radius:50%;background:#ffffffaa;animation:bub 2.2s linear infinite}.flask i:nth-child(2){left:17px;animation-delay:.7s}.flask i:nth-child(3){left:12px;animation-delay:1.3s}
-.tabs{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;position:sticky;top:0;z-index:5;background:rgba(14,26,46,.92);backdrop-filter:blur(8px)}
-.tab{flex:1;min-width:138px;padding:11px 8px;border:2px solid transparent;border-radius:999px;background:#1b3049;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.06em;cursor:pointer;white-space:nowrap;transition:all .25s}
+.tabs{display:flex;gap:8px;padding:10px 14px;overflow-x:auto;position:sticky;top:0;z-index:5;background:rgba(11,13,16,.92);backdrop-filter:blur(8px)}
+.tab{flex:1;min-width:138px;padding:11px 8px;border:2px solid transparent;border-radius:999px;background:#1a2129;color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.06em;cursor:pointer;white-space:nowrap;transition:all .25s}
 .tab small{display:block;font-size:9px;letter-spacing:.18em;font-weight:400;margin-bottom:2px}
 .tab:hover{transform:translateY(-2px);color:#fff}
-.tab.active{color:#08222b;background:linear-gradient(90deg,var(--teal),var(--cyan));box-shadow:0 6px 18px rgba(46,230,168,.35)}
+.tab.active{color:#12161c;background:linear-gradient(90deg,var(--teal),var(--cyan));box-shadow:0 6px 18px rgba(46,230,168,.35)}
 .tab.done{border-color:var(--teal);color:var(--teal)}
 .page{display:none;padding:20px 16px 6px;max-width:1060px;margin:0 auto}.page.active{display:block;animation:slidein .38s ease}
 .stagehead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:14px}
@@ -31,19 +31,19 @@
 .machine h3{margin:9px 14px 2px;font-size:17px}.model{margin:0 14px;font-size:11px;color:#5b7282;letter-spacing:.1em}
 .status{margin:8px 14px 0;font-size:10px;letter-spacing:.14em;color:#41525c}.led{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;vertical-align:middle;margin-right:6px;animation:wiggle 2s ease-in-out infinite}
 .screen{background:#0a1c2b;color:#d3f7ec;border-radius:14px;padding:16px;margin:12px 14px 0;min-height:175px;font-size:14px;line-height:1.7;font-family:ui-monospace,Menlo,monospace}
-.screen a{color:var(--cyan)}.screen .big{font-size:30px;font-weight:800;color:#fff;font-family:"Trebuchet MS","Segoe UI",sans-serif}.screen .kv{color:#7fa8b8;font-size:12px}
+.screen a{color:var(--cyan)}.screen .big{font-size:30px;font-weight:800;color:#fff;font-family:"Trebuchet MS","Segoe UI",sans-serif}.screen .kv{color:#9aa7b4;font-size:12px}
 .screen select,.screen input{width:100%;padding:9px;border-radius:10px;border:2px solid #2b5873;background:#0e2a3f;color:#fff;margin:4px 0 10px;font-size:14px}
-.screen label{font-size:10px;letter-spacing:.16em;color:#7fa8b8}
+.screen label{font-size:10px;letter-spacing:.16em;color:#9aa7b4}
 .screen button{background:linear-gradient(90deg,var(--amber),#ffcf6e);color:#3a2400;border:0;border-radius:999px;padding:12px;width:100%;font-weight:800;letter-spacing:.08em;cursor:pointer;font-size:13px;transition:transform .15s}.screen button:hover{transform:scale(1.02)}
-.accession{background:#fffbe9;color:#24303a;border-radius:18px;padding:18px;border:3px dashed #d9b23a;box-shadow:0 10px 22px rgba(0,0,0,.3)}
+.accession{background:#fffbe9;color:#232a33;border-radius:18px;padding:18px;border:3px dashed #d9b23a;box-shadow:0 10px 22px rgba(0,0,0,.3)}
 .accession label{font-size:10px;letter-spacing:.18em;color:#8a6d1f;display:block;margin-bottom:6px;font-weight:700}
-.accession input{width:100%;border:2px solid #e3cf8a;border-radius:10px;padding:12px;font-size:18px;font-family:ui-monospace,Menlo,monospace;background:#fff;color:#24303a}
-.barcode{height:26px;margin-top:12px;background:repeating-linear-gradient(90deg,#24303a 0 2px,transparent 2px 5px,#24303a 5px 6px,transparent 6px 10px)}
+.accession input{width:100%;border:2px solid #e3cf8a;border-radius:10px;padding:12px;font-size:18px;font-family:ui-monospace,Menlo,monospace;background:#fff;color:#232a33}
+.barcode{height:26px;margin-top:12px;background:repeating-linear-gradient(90deg,#232a33 0 2px,transparent 2px 5px,#232a33 5px 6px,transparent 6px 10px)}
 .bcnum{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.3em;color:#8a6d1f;margin-top:3px}
 .nav{display:flex;justify-content:space-between;gap:10px;max-width:1060px;margin:16px auto 28px;padding:0 16px}
-.nav button{padding:13px 24px;border-radius:999px;border:2px solid #2b4a68;background:#16283f;color:var(--txt);font-size:13px;font-weight:800;letter-spacing:.08em;cursor:pointer;transition:all .2s}
+.nav button{padding:13px 24px;border-radius:999px;border:2px solid #39424e;background:#12161c;color:var(--txt);font-size:13px;font-weight:800;letter-spacing:.08em;cursor:pointer;transition:all .2s}
 .nav button:hover{transform:translateY(-2px)}
-.nav button.primary{background:linear-gradient(90deg,var(--teal),var(--cyan));border-color:transparent;color:#08222b;box-shadow:0 8px 20px rgba(46,230,168,.3)}
+.nav button.primary{background:linear-gradient(90deg,var(--teal),var(--cyan));border-color:transparent;color:#12161c;box-shadow:0 8px 20px rgba(46,230,168,.3)}
 .record{background:#fdf6e0;color:#2b2b26;border-radius:14px;padding:22px;box-shadow:0 14px 28px rgba(0,0,0,.35);background-image:repeating-linear-gradient(180deg,transparent 0 30px,#e7dcbb 30px 31px)}
 .record h2{margin:0;font-size:17px;letter-spacing:.06em}.record .rmeta{font-size:11px;color:#7a6f45;letter-spacing:.06em;margin:4px 0 12px}
 .record table{width:100%;border-collapse:collapse;font-size:13px;background:rgba(255,255,255,.55)}.record td{border:1px solid #ddd2a4;padding:9px 11px;vertical-align:top;line-height:1.6}.record td.k{width:180px;background:#fdf0bd;font-size:11px;letter-spacing:.1em;color:#6d5c14;font-weight:800}
@@ -95,20 +95,20 @@ img{max-width:100%;height:auto}
 }
 </style><style>
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.chip{border:2px solid #2b4a68;background:#16283f;color:var(--txt);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
+.chip{border:2px solid #39424e;background:#12161c;color:var(--txt);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
 .chip:hover{transform:translateY(-2px);border-color:var(--teal);color:var(--teal)}
 .fridge{margin-top:16px;background:linear-gradient(180deg,#bfe6f7,#8fcbe8);border-radius:16px;padding:12px 14px;color:#0d3242;box-shadow:inset 0 0 0 3px #e8f7ff,0 10px 22px rgba(0,0,0,.3)}
 .fridge h4{margin:0 0 8px;font-size:12px;letter-spacing:.14em}
 .tubes{display:flex;gap:10px;flex-wrap:wrap}
 .tube{cursor:pointer;text-align:center;background:transparent;border:0}
-.tube .glass{width:34px;height:56px;margin:0 auto;border:3px solid #e8f7ff;border-top:0;border-radius:0 0 12px 12px;background:linear-gradient(180deg,transparent 30%,var(--tc,#2ee6a8) 30%);transition:transform .2s}
+.tube .glass{width:34px;height:56px;margin:0 auto;border:3px solid #e8f7ff;border-top:0;border-radius:0 0 12px 12px;background:linear-gradient(180deg,transparent 30%,var(--tc,#38c8ff) 30%);transition:transform .2s}
 .tube:hover .glass{transform:translateY(-4px)}
 .tube span{display:block;margin-top:5px;font-size:10px;font-weight:800;letter-spacing:.05em;color:#0d3242;max-width:86px;overflow-wrap:anywhere}
 .easyline{display:none;margin:10px 14px 0;background:#fff8d6;border:2px dashed #d9b23a;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;color:#5c4a08}
 body.easy-on .easyline{display:block}
 .switch{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.1em;color:var(--mut);cursor:pointer}
-.switch input{width:20px;height:20px;accent-color:#2ee6a8}
-.qinput{width:100%;border:2px solid #e3cf8a;border-radius:10px;padding:11px;font-size:15px;background:#fff;color:#24303a;margin-top:10px}
+.switch input{width:20px;height:20px;accent-color:#38c8ff}
+.qinput{width:100%;border:2px solid #e3cf8a;border-radius:10px;padding:11px;font-size:15px;background:#fff;color:#232a33;margin-top:10px}
 .autobtn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff7a90,#ffb347);color:#3a0d18;font-size:14px;font-weight:800;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 20px rgba(255,122,144,.35);transition:transform .15s}
 .autobtn:hover{transform:scale(1.02)}
 .cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -118,17 +118,17 @@ body.easy-on .easyline{display:block}
 .cmpinputs input{width:100%;padding:11px;border-radius:10px;border:2px solid #2b5873;background:#0e2a3f;color:#fff;font-size:15px}
 </style><style>.qbar{display:none;margin-top:14px;background:#fdf0bd;border:2px solid #d9b23a;border-radius:12px;padding:11px 13px;color:#5c4a08;font-size:14px;line-height:1.55}</style><style>
 .rerun{margin-left:10px;padding:8px 14px;border-radius:999px;border:2px solid var(--teal);background:transparent;color:var(--teal);font-size:11px;font-weight:800;letter-spacing:.08em;cursor:pointer;transition:all .2s;white-space:nowrap}
-.rerun:hover{background:var(--teal);color:#04222b;transform:translateY(-1px)}
-.tab.active{color:#04222b!important}
+.rerun:hover{background:var(--teal);color:#0e1116;transform:translateY(-1px)}
+.tab.active{color:#0e1116!important}
 .tab.active small{color:#04505f!important;opacity:1;font-weight:700}
 </style><style>
-.s5card{border:1px solid #2a4a55;border-radius:10px;padding:12px 13px;margin:12px 0;background:rgba(255,255,255,.03)}
+.s5card{border:1px solid #39424e;border-radius:10px;padding:12px 13px;margin:12px 0;background:rgba(255,255,255,.03)}
 .s5card h4{margin:0 0 8px;font-size:15px}
 .s5btn{display:block;width:100%;margin:8px 0;padding:11px 12px;font-size:15px;border-radius:8px;cursor:pointer}
 .s5btn.secondary{opacity:.85;font-size:13.5px}
 .pbar{background:#17303a;border-radius:99px;height:14px;overflow:hidden;margin:8px 0}
-.pbar>div{background:linear-gradient(90deg,#2ee6a8,#38c8ff);height:14px;border-radius:99px;width:0%;transition:width .6s}
-#gate-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#04222b;color:#fff;border:2px solid #e8a33d;border-radius:12px;padding:12px 16px;font-size:14.5px;z-index:999;max-width:88vw;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.pbar>div{background:linear-gradient(90deg,#38c8ff,#38c8ff);height:14px;border-radius:99px;width:0%;transition:width .6s}
+#gate-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#0e1116;color:#fff;border:2px solid #e8a33d;border-radius:12px;padding:12px 16px;font-size:14.5px;z-index:999;max-width:88vw;text-align:center;display:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
 #s5 label{margin-top:9px}
 </style></head><body class="easy-on">
 
@@ -149,7 +149,7 @@ body.easy-on .easyline{display:block}
  <div class="stagehead"><h2>STAGE 1 — SPECIMEN INTAKE &amp; IDENTIFICATION</h2><span>UNIPROT · SEQUENCER SQ-100</span></div>
  <div class="accession"><label>SPECIMEN — TYPE A GENE NAME OR UNIPROT ID</label><input id="uid" value="" placeholder="e.g. TP53" onkeydown="if(event.key==='Enter')run()"><input class="qinput" id="qtext" placeholder="Your research question (optional) — e.g. Can we raise this target so CAR T cells can see it?"><div class="barcode"></div><div class="bcnum">ACC-2026-1202 · HUMAN · ROUTINE</div>
  <div class="chips"><button class="chip" onclick="applyTemplate(0)">🎯 Raise THIS protein for CAR T</button><button class="chip" onclick="applyTemplate(1)">🧪 Drug combo on THIS protein — beat the sum?</button><button class="chip" onclick="applyTemplate(2)">🔌 Knock out THIS gene — what breaks?</button><button class="chip" onclick="applyTemplate(3)">🧬 Is THIS gene overactive in tumours?</button></div>
- <button class="autobtn" style="background:linear-gradient(90deg,#2ee6a8,#38c8ff);color:#08222b" onclick="run().then(()=>go(1))">▶ RUN STAGE 1 NOW</button>
+ <button class="autobtn" style="background:linear-gradient(90deg,#38c8ff,#38c8ff);color:#12161c" onclick="run().then(()=>go(1))">▶ RUN STAGE 1 NOW</button>
  <button class="autobtn" onclick="autoRun()">⏩ AUTO-RUN ALL STAGES</button>
  <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — SAVED RUNS (TAP A TUBE TO REOPEN · ✕ DELETES IT)</h4><div class="tubes" id="shelf"></div><p style="margin:6px 0 0;opacity:.85">Tubes are added when you 🛑 KILL RUN and choose SAVE or PROTECT. They live on the server — same fridge on every device.</p></div></div>
  <div class="qbar" id="qbar"></div><div style="height:14px"></div>
@@ -208,11 +208,11 @@ body.easy-on .easyline{display:block}
   <button class="s5btn" onclick="fillSingleDrug()">💊 PRESET — SINGLE DRUG TEST · first drug in box 3, any gene</button>
   <button class="s5btn secondary" onclick="fillKnockdown()">🧬 PRESET — KNOCK DOWN A GENE</button>
   <div id="job-current" style="margin:8px 0">Loading current job…</div>
-  <div style="border-top:1px dashed #2a4a55;padding-top:8px">
+  <div style="border-top:1px dashed #39424e;padding-top:8px">
   <p style="margin:4px 0"><b>Or make your own</b> — only three things:</p>
   <label>1 · WHAT KIND?</label><select id="j-type"><option value="drug_screen">Drug screen (a list of drugs)</option><option value="single_drug">Single drug</option><option value="knockdown">Gene knockdown</option></select>
   <label>2 · WHICH GENE?</label><input id="j-watch" value="" placeholder="e.g. TP53">
-  <label>3 · WHICH DRUGS? — names only, one per line. Nothing else needed: the chemical codes (SMILES) are fetched for you, dose is 1 µM, cells 0·1·2.</label><textarea id="j-drugs" rows="5" placeholder="Panobinostat&#10;Vorinostat&#10;Romidepsin" style="width:100%;background:#0d2733;color:#e8f6ff;border:1px solid #2a4a55;border-radius:4px"></textarea>
+  <label>3 · WHICH DRUGS? — names only, one per line. Nothing else needed: the chemical codes (SMILES) are fetched for you, dose is 1 µM, cells 0·1·2.</label><textarea id="j-drugs" rows="5" placeholder="Panobinostat&#10;Vorinostat&#10;Romidepsin" style="width:100%;background:#171b21;color:#eef4f8;border:1px solid #39424e;border-radius:4px"></textarea>
   <input type="hidden" id="j-kd" value="">
   <input type="hidden" id="j-cells" value="0,1,2">
   </div>
@@ -224,7 +224,7 @@ body.easy-on .easyline{display:block}
   <p style="margin:4px 0"><b>Main route — Colab worker:</b> open the worker notebook, set T4 GPU, press <b>Run all</b>. It downloads the job from Step 1, runs it, and the results stream into Step 3 below by themselves.</p>
   <a href="https://colab.research.google.com/github/Lucassssz/cloolab-oncology/blob/main/notebooks/cellgemma_worker_v9.ipynb" target="_blank" rel="noopener"><button class="s5btn">🧬 OPEN THE COLAB WORKER NOTEBOOK ↗</button></a>
   <p style="margin:4px 0">This opens <b>your worker notebook itself</b> (not the Colab homepage): set the runtime to T4 GPU, then Run all — it fetches the job from Step 1 by itself.</p>
-  <div style="border-top:1px dashed #2a4a55;margin-top:12px;padding-top:10px">
+  <div style="border-top:1px dashed #39424e;margin-top:12px;padding-top:10px">
    <p style="margin:4px 0"><b>Side route — local programme</b> (programme preparation only — real CellGemma runs happen in the Colab worker):</p>
    <label>PERTURBATION CLASS</label><select id="ptype"><option>Small-molecule drug</option><option>CRISPR knockdown</option><option>Cytokine</option></select>
    <label>CANDIDATE / PROTOCOL</label><input id="pname" value="Screen 15,000 compounds">
@@ -552,7 +552,7 @@ async function doKill(mode){
 window._goal='lower';window._picks=[];window._suggest=null;window._kdPick='';
 function setGoal(g){
   window._goal=g;
-  document.querySelectorAll('.goalbtn').forEach(function(b){b.style.background=(b.dataset.goal===g)?'#38c8ff':'';b.style.color=(b.dataset.goal===g)?'#06222e':''});
+  document.querySelectorAll('.goalbtn').forEach(function(b){b.style.background=(b.dataset.goal===g)?'#38c8ff':'';b.style.color=(b.dataset.goal===g)?'#10141a':''});
 }
 function prepWeapon(){
   const g=(window._geneNow||'').toUpperCase();
@@ -693,8 +693,8 @@ loadShelf();
 go(0);
 run();
 </script><div id="gate-toast"></div>
-<div id="pack-modal" style="display:none;position:fixed;inset:0;background:rgba(2,16,22,.72);z-index:1000;align-items:center;justify-content:center">
- <div style="background:#0d2733;color:#e8f6ff;border:1.5px solid #2a4a55;border-radius:14px;padding:20px;max-width:520px;width:92vw">
+<div id="pack-modal" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.75);z-index:1000;align-items:center;justify-content:center">
+ <div style="background:#171b21;color:#eef4f8;border:1.5px solid #39424e;border-radius:14px;padding:20px;max-width:520px;width:92vw">
   <h3 style="margin:0 0 6px">📦 Paper Pack — choose what goes in</h3>
   <p style="margin:4px 0 10px;opacity:.9">Tick the parts to include, then export. Markdown (.md) is the working format cs paper reads; PDF is for reading and sharing.</p>
   <div id="pack-parts" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
@@ -712,8 +712,8 @@ run();
   <button class="s5btn secondary" onclick="closePackChooser()">Cancel</button>
  </div>
 </div>
-<div id="kill-modal" style="display:none;position:fixed;inset:0;background:rgba(2,16,22,.72);z-index:1000;align-items:center;justify-content:center">
- <div style="background:#0d2733;color:#e8f6ff;border:2px solid #c33;border-radius:14px;padding:20px;max-width:520px;width:92vw">
+<div id="kill-modal" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.75);z-index:1000;align-items:center;justify-content:center">
+ <div style="background:#171b21;color:#eef4f8;border:2px solid #c33;border-radius:14px;padding:20px;max-width:520px;width:92vw">
   <h3 style="margin:0 0 6px">🛑 Kill this run?</h3>
   <p id="kill-state" style="margin:4px 0 12px;opacity:.9">…</p>
   <p style="margin:4px 0">Killing stops <b>everything</b>: this page's work, the Stage 6 programme, and the Colab worker (it checks the kill switch between steps and halts; late results are refused). What should happen to the run's data?</p>
@@ -724,13 +724,13 @@ run();
  </div>
 </div>
 <style>
-:root{--acc:#38c8ff;--ink:#e8f6ff;--panel:#0d2733;--line:#2a4a55;--amber:#e8a33d;--red:#8e1f1f;--red-line:#c33}
+:root{--acc:#38c8ff;--ink:#eef4f8;--panel:#171b21;--line:#39424e;--amber:#e8a33d;--red:#8e1f1f;--red-line:#c33}
 .machine,.s5card{background:var(--panel)!important;border:1.5px solid var(--line)!important;border-radius:14px!important}
-.machine .screen{background:#071a23!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--ink)!important}
+.machine .screen{background:#10141a!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--ink)!important}
 .stagehead h2{font-size:19px!important;letter-spacing:.4px}
 .machine h3,.s5card h4{font-size:15px!important;letter-spacing:.3px;margin:4px 0}
 button,.s5btn,.autobtn,.rerun{border-radius:10px!important;font-weight:600}
-.s5btn{background:var(--acc);color:#06222e;border:1px solid var(--acc);padding:9px 14px;cursor:pointer}
+.s5btn{background:var(--acc);color:#10141a;border:1px solid var(--acc);padding:9px 14px;cursor:pointer}
 .s5btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .s5btn.goal{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn-danger{background:var(--red)!important;color:#fff!important;border:1px solid var(--red-line)!important;padding:8px 14px;cursor:pointer;font-weight:700}
@@ -738,7 +738,7 @@ button,.s5btn,.autobtn,.rerun{border-radius:10px!important;font-weight:600}
 .goalbtn.armed{background:#5c1212!important}
 .goalbtn:disabled{opacity:.45}
 .goalbtn:not(:disabled):hover{filter:brightness(1.15)}
-.nav .primary{background:var(--acc)!important;color:#06222e!important}
+.nav .primary{background:var(--acc)!important;color:#10141a!important}
 .tube-del{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border:1px solid var(--red-line);border-radius:50%;width:20px;height:20px;line-height:1;cursor:pointer;font-size:12px}
 .goal,.wpick{border:1px solid var(--line)!important;border-radius:10px!important}
 .s5btn.small{padding:5px 10px;font-size:13px}
