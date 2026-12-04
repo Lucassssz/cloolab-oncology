@@ -139,9 +139,10 @@ body.easy-on .easyline{display:block}
  <button class="tab" data-go="1"><small>STAGE 2</small>🔬 STRUCTURE</button>
  <button class="tab" data-go="2"><small>STAGE 3</small>🕸️ NETWORK</button>
  <button class="tab" data-go="3"><small>STAGE 4</small>❄️ COHORTS</button>
- <button class="tab" data-go="4"><small>STAGE 5</small>🌡️ PERTURBATION</button>
- <button class="tab" data-go="5"><small>FINAL</small>📄 REPORT</button>
- <button class="tab" data-go="6"><small>TOOL</small>⚖️ COMPARE</button>
+ <button class="tab" data-go="4"><small>STAGE 5</small>⚔️ CHOOSE THE WEAPON</button>
+ <button class="tab" data-go="5"><small>STAGE 6</small>🌡️ PERTURBATION</button>
+ <button class="tab" data-go="6"><small>FINAL</small>📄 REPORT</button>
+ <button class="tab" data-go="7"><small>TOOL</small>⚖️ COMPARE</button>
 </nav>
 
 <section class="page active" id="p0">
@@ -171,7 +172,34 @@ body.easy-on .easyline{display:block}
 </section>
 
 <section class="page" id="p4">
- <div class="stagehead"><h2>STAGE 5 — PERTURBATION PROGRAMME</h2><span>CELLGEMMA · PERTURB PB-37 · 37.0°C</span></div>
+ <div class="stagehead"><h2>STAGE 5 — CHOOSE THE WEAPON</h2><span>DGIDB · CHEMBL · CLASS LIBRARY · CRISPR BENCH</span></div>
+ <div class="machine"><div class="mfr"><b>WEAPON BENCH WB-5</b><span>CAL DUE 2027-03</span></div><div class="vents"></div><h3>Suggested Weapons For Your Gene</h3><p class="model">KNOWN INTERACTORS · TEAMMATE DRUGS · MASTER-KEY CLASSES · KNOCKDOWN</p><p class="status"><span class="led"></span>READY</p>
+ <div class="screen" id="s5w">
+  <p style="margin:2px 0"><b>1 · What do you want to do to <span id="w-gene">your gene</span>?</b></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">
+   <button class="s5btn secondary goalbtn" data-goal="raise" onclick="setGoal('raise')">⬆️ RAISE it — make more of it / switch it on</button>
+   <button class="s5btn secondary goalbtn" data-goal="lower" onclick="setGoal('lower')">⬇️ LOWER it — block it / make less of it</button>
+   <button class="s5btn secondary goalbtn" data-goal="kill" onclick="setGoal('kill')">☠️ KILL cells that depend on it</button>
+  </div>
+  <p style="margin:8px 0 2px"><b>2 · Ask the databases</b> — known drugs for your gene and its teammates, with the reason for each.</p>
+  <button class="s5btn" onclick="suggestWeapons()">🔍 SUGGEST WEAPONS</button>
+  <div id="suggest-out" style="margin-top:8px">Pick a goal above, then press SUGGEST WEAPONS.</div>
+  <p style="margin:10px 0 2px"><b>3 · Your picks</b> <span style="opacity:.8">(sent to Stage 6 as the job; antibodies and cell therapies are marked — CellGemma runs small molecules only)</span></p>
+  <div id="picks-out">No picks yet.</div>
+  <button class="s5btn" onclick="sendPicks()">📤 SEND PICKS TO STAGE 6 AS THE JOB</button>
+  <p style="margin:12px 0 2px"><b>Or remove a gene instead — the knockdown bench</b></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="s5btn secondary" onclick="sendKnockdown('own')">🧬 KNOCK DOWN MY GENE</button>
+   <span style="align-self:center">teammate:</span>
+   <select id="kd-partner" style="padding:8px;border-radius:8px"></select>
+   <button class="s5btn secondary" onclick="sendKnockdown('partner')">🧬 KNOCK DOWN TEAMMATE</button>
+  </div>
+ </div>
+ <p class="easyline" id="e5w">Easy words: this bench CHOOSES the weapon — a drug that pushes your gene up or down, a drug for its teammates, or removing a gene. Stage 6 then rehearses it in the computer.</p></div>
+</section>
+
+<section class="page" id="p5">
+ <div class="stagehead"><h2>STAGE 6 — PERTURBATION PROGRAMME</h2><span>CELLGEMMA · PERTURB PB-37 · 37.0°C</span></div>
  <div class="machine c5"><div class="mfr"><b>PERTURB PB-37</b><span>TEMP 37.0°C</span></div><div class="vents"></div><h3>Perturbation Unit</h3><p class="model">CONFIGURE AND RUN</p><p class="status"><span class="led"></span>AT TEMPERATURE</p><div class="screen" id="s5">
  <div class="s5card">
   <h4>📋 STEP 1 · SET THE JOB — EASY MODE</h4>
@@ -218,7 +246,7 @@ body.easy-on .easyline{display:block}
  </div><p class="easyline" id="e5">Easy words: this stage REHEARSES a poke in the computer — a drug or a gene knockout — and predicts how the cell answers, before any real lab work.</p></div>
 </section>
 
-<section class="page printable" id="p5">
+<section class="page printable" id="p6">
  <div class="stagehead"><h2>FINAL — EXPERIMENT REPORT</h2><span>FORM DL-REC-01</span></div>
  <div class="exportbar"><button onclick="exportReport()">EXPORT REPORT AS PDF</button><span class="note">Opens the print dialog with only the report laid out — choose “Save as PDF”. In the full backend this becomes a one-click direct download.</span></div>
  <div class="record"><h2>EXPERIMENT REPORT — DRY LAB ANALYSIS</h2><div class="rmeta">LUCAS COMPUTATIONAL ONCOLOGY LABORATORY · FORM DL-REC-01 · SOP-DL-001 REV 1.3 · RESEARCH USE ONLY</div>
@@ -229,39 +257,40 @@ body.easy-on .easyline{display:block}
   <tr><td class="k">STAGE 2 · STRUCTURE</td><td id="r-s2">—</td></tr>
   <tr><td class="k">STAGE 3 · NETWORK</td><td id="r-s3">—</td></tr>
   <tr><td class="k">STAGE 4 · CANCER COHORTS</td><td id="r-s4">—</td></tr>
-  <tr><td class="k">STAGE 5 · PERTURBATION</td><td id="r-s5">Not run.</td></tr>
+  <tr><td class="k">STAGE 5 · WEAPON CHOICE</td><td id="r-weapon">No weapon chosen.</td></tr>
+  <tr><td class="k">STAGE 6 · PERTURBATION</td><td id="r-s5">Not run.</td></tr>
   <tr><td class="k">CONCLUSION</td><td id="r-conc">Complete the stages to generate the conclusion.</td></tr>
  </table>
  <div class="stamps"><span class="stamp blue">DATABASE EVIDENCE</span><span class="stamp">PREDICTED — UNVERIFIED</span><span class="stamp green">LAB-VERIFIED (WHERE STATED)</span></div>
  <div class="sig"><span>Analyst: L. Lim</span><span>Reviewed:</span><span>Date:</span></div></div>
 </section>
 
-<section class="page" id="p6">
+<section class="page" id="p7">
  <div class="stagehead"><h2>⚖️ COMPARE — TWO SPECIMENS SIDE BY SIDE</h2><span>WT vs KO · DRUG A vs DRUG B · GENE vs GENE</span></div>
  <div class="machine c3"><div class="mfr"><b>COMPARATOR CP-2</b><span>DUAL CHANNEL</span></div><div class="vents"></div><h3>Side-by-Side Analysis</h3><p class="model">IDENTITY + STRUCTURE, LIVE FROM UNIPROT &amp; ALPHAFOLD</p><p class="status"><span class="led"></span>READY</p>
- <div class="screen"><div class="cmpinputs"><input id="cA" value="ALAD"><input id="cB" value="FECH"></div>
+ <div class="screen"><div class="cmpinputs"><input id="cA" placeholder="Gene A — e.g. TP53"><input id="cB" placeholder="Gene B — e.g. MYC"></div>
  <button onclick="compare()">RUN COMPARISON</button>
  <div class="cmpgrid" style="margin-top:12px"><div id="cmpA">Specimen A — waiting.</div><div id="cmpB">Specimen B — waiting.</div></div>
  <div id="cmpV" style="margin-top:10px"></div></div>
  <p class="easyline">Easy words: put two workers side by side and compare their ID cards and shapes — like WT vs KO in your 5-ALA report.</p></div>
 </section>
 
-<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button id="killBtn" onclick="askKill()" style="background:#8e1f1f;color:#fff;border:1px solid #c33;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:bold">🛑 KILL RUN</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
+<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button id="killBtn" class="btn-danger" onclick="askKill()">🛑 KILL RUN</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
-<footer>Complete Edition v1.17.0 — a universal dry-lab: type ANY gene and it is identified, folded, networked and checked against real cancer cohorts (UniProt · AlphaFold · STRING · cBioPortal · Human Protein Atlas); set ANY perturbation job in Stage 5 and the Colab worker runs CellGemma and returns the results. No protein is built in — proteins exist only as data you fetch. Playful Lab skin over professional records: staged pages, evidence stamps, PDF export.</footer>
+<footer>ClooLab Oncology — a universal dry lab: any gene in, evidence out (UniProt · AlphaFold · STRING · cBioPortal · Human Protein Atlas · DGIdb · ChEMBL · CellGemma). Playful lab skin over professional records. Research use only.</footer>
 
 <script>
 let cur=0,ran=false;const R={};
 const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
-function go(n){if(n===5&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===4||n===5){fetchResults()}if(n===4){loadJob();updateJobStatus()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
-async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur+d===5)await updateJobStatus();if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
-tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();if(n===5)await updateJobStatus();go(n)});
+function go(n){if(n===6&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===5||n===6){fetchResults()}if(n===5){loadJob();updateJobStatus()}if(n===4){prepWeapon()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
+async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur+d===6)await updateJobStatus();if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
+tabs.forEach(t=>t.onclick=async()=>{const n=+t.dataset.go;if(n>0&&!ran)await run();if(n===6)await updateJobStatus();go(n)});
 function fillLocal(key){
  const L=LOCAL[key];const gene=key,id=L.id;
  s1.innerHTML='<div class="big">'+gene+'</div>'+L.name+'<br><span class="kv">'+id+' · Homo sapiens · '+L.len+' aa · Reviewed</span><br><span class="kv">Source: built-in verified data (UniProt, fetched 2026-12-03) — no network needed</span><br><a target="_blank" rel="noopener" href="https://www.uniprot.org/uniprotkb/'+id+'/entry">Source record ↗</a>';
  const frac='Very high '+L.vh+'% · Confident '+L.cf+'% · Low '+L.low+'% · Very low '+L.vl+'%';
  s2.innerHTML='<div class="big">pLDDT '+L.plddt.toFixed(1)+'</div><span class="kv">AlphaFold model AF-'+id+'-F1<br>'+frac+'</span><br><a target="_blank" rel="noopener" href="https://alphafold.ebi.ac.uk/entry/'+id+'">Open 3D viewport ↗</a>';
- s3.innerHTML='<img style="width:100%;background:#fff;border-radius:3px" alt="STRING network" onerror="this.style.display=\'none\'" src="https://string-db.org/api/image/network?identifiers='+encodeURIComponent(gene)+'%0d'+id+'&species=9606"><a target="_blank" rel="noopener" href="https://string-db.org/network/9606.'+id+'">Interactive network ↗</a>';
+ s3.innerHTML='<img style="width:100%;background:#fff;border-radius:3px" alt="STRING network" onerror="this.style.display=\'none\'" src="https://string-db.org/api/image/network?identifiers='+encodeURIComponent(gene)+'%0d'+id+'&species=9606"><a target="_blank" rel="noopener" href="https://string-db.org/network/9606.'+id+'">Interactive network ↗</a><div style="margin-top:4px;opacity:.85">Full network picture — <b>every</b> partner STRING draws for this protein, not only the top-scored list.</div>';
  window._geneNow=gene;addTube(gene,id);document.getElementById('r-q').textContent=document.getElementById('qtext').value||'—';
  s4.innerHTML='<span class="kv">RETRIEVAL COMPLETE</span><br>Shelf A — Patient tumours (cBioPortal): 100,000+ samples, ~300 studies<br>Shelf B — Dependencies (DepMap): CRISPR Chronos, by lineage<br><br><b style="color:#fff">'+gene+' — cohort record</b><br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';
  document.getElementById('r-spec').textContent=gene+' ('+id+')';
@@ -285,7 +314,7 @@ async function run(){
   s2.innerHTML='<div class="big">pLDDT '+plddt+'</div><span class="kv">'+m.modelEntityId+'<br>'+frac+'</span><br><a target="_blank" rel="noopener" href="https://alphafold.ebi.ac.uk/entry/'+id+'">Open 3D viewport ↗</a>';
  }catch(e){s2.innerHTML='No predicted structure on file for this specimen.'}
  R.s3='STRING interaction network retrieved for '+gene+' (human, 9606). Top associations are reported in the interactive network.';
- s3.innerHTML='<img style="width:100%;background:#fff;border-radius:3px" alt="STRING network" onerror="this.style.display=\'none\'" src="https://string-db.org/api/image/network?identifiers='+encodeURIComponent(gene)+'%0d'+id+'&species=9606"><a target="_blank" rel="noopener" href="https://string-db.org/network/9606.'+id+'">Interactive network ↗</a>';
+ s3.innerHTML='<img style="width:100%;background:#fff;border-radius:3px" alt="STRING network" onerror="this.style.display=\'none\'" src="https://string-db.org/api/image/network?identifiers='+encodeURIComponent(gene)+'%0d'+id+'&species=9606"><a target="_blank" rel="noopener" href="https://string-db.org/network/9606.'+id+'">Interactive network ↗</a><div style="margin-top:4px;opacity:.85">Full network picture — <b>every</b> partner STRING draws for this protein, not only the top-scored list.</div>';
  window._geneNow=gene;addTube(gene,id);document.getElementById('r-q').textContent=document.getElementById('qtext').value||'—';
  R.s4='Cohort repository retrieved: cBioPortal patient tumours (100,000+ samples, ~300 studies) and DepMap CRISPR dependency records (Chronos) for '+gene+'. Full charts render in this unit in the backend build.';
  s4.innerHTML='<span class="kv">RETRIEVAL COMPLETE</span><br>Shelf A — Patient tumours (cBioPortal): 100,000+ samples, ~300 studies<br>Shelf B — Dependencies (DepMap): CRISPR Chronos, by lineage<br><br><b style="color:#fff">'+gene+' — cohort record</b><br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';
@@ -344,7 +373,7 @@ async function openTube(i){
     document.getElementById('uid').value=sess.uid||sess.gene||'';
     if(sess.question)document.getElementById('qtext').value=sess.question;
     if(sess.screens){s1.innerHTML=sess.screens.s1||s1.innerHTML;s2.innerHTML=sess.screens.s2||s2.innerHTML;s3.innerHTML=sess.screens.s3||s3.innerHTML;s4.innerHTML=sess.screens.s4||s4.innerHTML}
-    if(sess.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',sess.report.q);set('r-spec',sess.report.spec);set('r-s1',sess.report.s1);set('r-s2',sess.report.s2);set('r-s3',sess.report.s3);set('r-s4',sess.report.s4)}
+    if(sess.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',sess.report.q);set('r-spec',sess.report.spec);set('r-s1',sess.report.s1);set('r-s2',sess.report.s2);set('r-s3',sess.report.s3);set('r-s4',sess.report.s4);set('r-weapon',sess.report.weapon);if(sess.report.picks){window._picks=sess.report.picks;window._kdPick=sess.report.kd||'';window._goal=sess.report.goal||'lower';renderPicks()}}
     window._geneNow=sess.gene||'';if(sess.spec)window._spec=sess.spec;ran=true;
     toast('🧪 Run reopened from its test tube — '+(sess.gene||'')+'.');go(1);
   }catch(e){toast('Reopen failed: '+e.message)}
@@ -372,7 +401,7 @@ function applyTemplate(n){
   ['If we knock out '+G+', what breaks in the cell?','CRISPR knockdown',G+' knockout'],
   ['Is '+G+' overactive or changed in real tumours — and do cancer cells depend on it?','Cytokine',G+' cohort check']];
  const t=T[n];document.getElementById('qtext').value=t[0];document.getElementById('ptype').value=t[1];document.getElementById('pname').value=t[2];ran=false;
- const qb=document.getElementById('qbar');qb.style.display='block';qb.innerHTML='<b>Preset question for '+G+':</b> '+t[0]+'<br><span style="font-size:12px">Stage 5 programme set: '+t[2]+'. Press ▶ RUN STAGE 1 NOW when you are ready — nothing runs until you do.</span>';
+ const qb=document.getElementById('qbar');qb.style.display='block';qb.innerHTML='<b>Preset question for '+G+':</b> '+t[0]+'<br><span style="font-size:12px">Stage 6 programme set: '+t[2]+'. Press ▶ RUN STAGE 1 NOW when you are ready — nothing runs until you do.</span>';
 }
 async function autoRun(){await run();for(let i=1;i<=4;i++){go(i);await sleep(1000)}incubate();await sleep(2800);go(5)}
 async function fetchSpec(raw){
@@ -396,7 +425,7 @@ function fmtCohorts(c){return c.map(x=>x.study+': '+x.mutated_samples+' of '+x.p
 function buildConclusion(){
   const g=window._geneNow||'—';const el=document.getElementById('r-conc');if(!el)return;
   if(window._cg){const x=window._cg.x;el.textContent='Stages 1–5 complete for '+g+'. Newest CellGemma result ('+(x.perturbation||'perturbation')+', '+(x.cell_line||'cell line')+'): '+(x.verdict||'')+' Top up: '+(window._cg.up||'—')+'. Top down: '+(window._cg.dn||'—')+'. Hypothesis, risk flags and the next laboratory test are finalised in the project file.'}
-  else{el.textContent='Stages 1–4 complete for '+g+'. Stage 5: no CellGemma result in the inbox yet — when one arrives it is fetched automatically into this report.'}
+  else{el.textContent='Stages 1–4 complete for '+g+'. Stage 6: no CellGemma result in the inbox yet — when one arrives it is fetched automatically into this report.'}
 }
 async function exportReport(){await fetchResults();window.print()}
 async function enrich(gene,id){
@@ -505,7 +534,7 @@ async function doKill(mode){
       s2.innerHTML='Viewport empty — complete Stage 1 first.';
       s3.innerHTML='No network loaded — complete Stage 1 first.';
       s4.innerHTML='Cohorts in cold storage — complete Stage 1 first.';
-      ['r-q','r-spec','r-s1','r-s2','r-s3','r-s4','r-s5','r-conc'].forEach(function(id){const e=document.getElementById(id);if(e)e.textContent='—'});
+      ['r-q','r-spec','r-s1','r-s2','r-s3','r-s4','r-weapon','r-s5','r-conc'].forEach(function(id){const e=document.getElementById(id);if(e)e.textContent='—'});
       const cg=document.getElementById('cg-results');if(cg)cg.innerHTML='';
       const io=document.getElementById('incout');if(io)io.textContent='Unit idle.';
       document.getElementById('uid').value='';document.getElementById('qtext').value='';
@@ -516,6 +545,85 @@ async function doKill(mode){
   }catch(e){toast('Kill request failed: '+e.message)}
 }
 
+
+window._goal='lower';window._picks=[];window._suggest=null;window._kdPick='';
+function setGoal(g){
+  window._goal=g;
+  document.querySelectorAll('.goalbtn').forEach(function(b){b.style.background=(b.dataset.goal===g)?'#38c8ff':'';b.style.color=(b.dataset.goal===g)?'#06222e':''});
+}
+function prepWeapon(){
+  const g=(window._geneNow||'').toUpperCase();
+  const wg=document.getElementById('w-gene');if(wg)wg.textContent=g||'your gene';
+  const sel=document.getElementById('kd-partner');
+  if(sel){const ps=((window._spec&&window._spec.string)||[]);sel.innerHTML=ps.length?ps.map(function(x){return '<option value="'+x.symbol+'">'+x.symbol+'</option>'}).join(''):'<option value="">— run Stage 1 first —</option>'}
+  setGoal(window._goal||'lower');
+}
+async function suggestWeapons(){
+  prepWeapon();
+  const gene=(window._geneNow||'').toUpperCase();const out=document.getElementById('suggest-out');
+  if(!gene){out.textContent='Run Stage 1 first — the bench needs a gene.';return}
+  out.textContent='Asking DGIdb + ChEMBL for '+gene+'…';
+  const partners=((window._spec&&window._spec.string)||[]).map(function(x){return x.symbol}).slice(0,3).join(',');
+  try{
+    const r=await fetch('/api/suggest?gene='+encodeURIComponent(gene)+'&goal='+window._goal+'&partners='+encodeURIComponent(partners));
+    const d=await r.json();window._suggest=d;renderSuggest(d);
+  }catch(e){out.textContent='Databases unreachable from here — try again, or use the knockdown bench below.'}
+}
+function renderSuggest(d){
+  const out=document.getElementById('suggest-out');
+  if(!d.groups||!d.groups.length){out.innerHTML='No known interactors found for '+d.gene+' — no dead end: use a <b>teammate</b> (Stage 3 picture), a <b>master-key class</b>, or the <b>knockdown bench</b> below.';return}
+  out.innerHTML=d.groups.map(function(g,gi){
+    const rows=g.items.map(function(it,ii){
+      return '<div class="wp-row"><span><b>'+it.name+'</b> · '+it.action+' · <span style="opacity:.75">'+it.source+(it.approved?' · approved drug':'')+'</span></span><button class="s5btn small" onclick="addPick('+gi+','+ii+')">＋ ADD</button></div>';
+    }).join('');
+    return '<div style="margin-top:8px"><b>Via '+g.via+'</b>'+(g.note?' <span style="opacity:.75">('+g.note+')</span>':'')+rows+'</div>';
+  }).join('')+'<p style="opacity:.8;margin:6px 0 0">Labels: DATABASE = a recorded interaction, not proof it works in your cells. Stage 6 rehearses the pick.</p>';
+}
+function weaponText(){
+  const parts=[];
+  if(window._picks.length)parts.push('Drugs: '+window._picks.map(function(x){return x.name+' (via '+x.via+'; '+x.source+')'}).join(', '));
+  if(window._kdPick)parts.push('Knockdown: '+window._kdPick);
+  if(!parts.length)return '';
+  return 'Goal: '+({raise:'RAISE',lower:'LOWER',kill:'KILL cells depending on'})[window._goal]+' '+(window._geneNow||'')+'. '+parts.join(' · ')+'.';
+}
+function renderPicks(){
+  const el=document.getElementById('picks-out');
+  el.innerHTML=window._picks.length?window._picks.map(function(x,i){return '<div class="wp-row"><span>💊 <b>'+x.name+'</b> · via '+x.via+' · '+x.source+'</span><button class="s5btn secondary small" onclick="dropPick('+i+')">✕</button></div>'}).join(''):'No picks yet.';
+  const w=weaponText();const rw=document.getElementById('r-weapon');if(rw)rw.textContent=w||'No weapon chosen.';
+  saveSession();
+}
+function addPick(gi,ii){
+  const g=window._suggest.groups[gi],it=g.items[ii];
+  if(window._picks.some(function(x){return x.name===it.name}))return;
+  window._picks.push({name:it.name,via:g.via,action:it.action,source:it.source,smiles:it.smiles||''});
+  renderPicks();toast('💊 Picked: '+it.name);
+}
+function dropPick(i){window._picks.splice(i,1);renderPicks()}
+async function sendPicks(){
+  if(!window._picks.length){toast('Pick at least one drug first — or use the knockdown bench.');return}
+  const drugs=[],skipped=[];
+  for(const pk of window._picks){
+    let sm=pk.smiles;
+    if(!sm){try{sm=await smilesFor(pk.name)}catch(e){sm=''}}
+    if(sm)drugs.push({name:pk.name,smiles:sm,dose:1.0});else skipped.push(pk.name);
+  }
+  if(!drugs.length){toast('None of the picks is a small molecule CellGemma can run (antibodies / cell therapies cannot). Pick a small-molecule drug.');return}
+  const job={type:'drug_screen',watch_gene:(window._geneNow||'').toUpperCase(),drugs:drugs,knockdown_gene:'',cells:[0,1,2]};
+  const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
+  const d=await r.json();
+  if(d.status==='job_set'){window._jobDone=false;toast('📤 Picks sent — Stage 6 now holds a '+drugs.length+'-drug job'+(skipped.length?(' · skipped (not small molecules): '+skipped.join(', ')):'')+'. Run the Colab worker from Stage 6.');renderPicks()}
+  else toast('Server did not accept the job.');
+}
+async function sendKnockdown(which){
+  const own=(window._geneNow||'').toUpperCase();
+  const target=which==='own'?own:(document.getElementById('kd-partner').value||'');
+  if(!target){toast('No gene to knock down — run Stage 1 first.');return}
+  const job={type:'knockdown',watch_gene:target,drugs:[],knockdown_gene:target,cells:[0,1,2]};
+  const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
+  const d=await r.json();
+  if(d.status==='job_set'){window._jobDone=false;window._kdPick=target;renderPicks();toast('🧬 Knockdown job sent — Stage 6 will rehearse removing '+target+'. Run the Colab worker from Stage 6.')}
+  else toast('Server did not accept the job.');
+}
 async function saveSession(){
   if(window._runDead)return;
   try{
@@ -523,7 +631,7 @@ async function saveSession(){
     const payload={question:document.getElementById('qtext').value,uid:document.getElementById('uid').value,
       gene:window._geneNow||'',spec:window._spec||null,
       screens:{s1:s1.innerHTML,s2:s2.innerHTML,s3:s3.innerHTML,s4:s4.innerHTML},
-      report:{q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
+      report:{weapon:g('r-weapon'),picks:window._picks,kd:window._kdPick,goal:window._goal,q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
     if(!payload.gene)return;
     await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   }catch(e){}
@@ -535,7 +643,7 @@ async function restoreSession(){
     document.getElementById('uid').value=d.uid||d.gene;
     if(d.question)document.getElementById('qtext').value=d.question;
     if(d.screens){s1.innerHTML=d.screens.s1||s1.innerHTML;s2.innerHTML=d.screens.s2||s2.innerHTML;s3.innerHTML=d.screens.s3||s3.innerHTML;s4.innerHTML=d.screens.s4||s4.innerHTML}
-    if(d.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',d.report.q);set('r-spec',d.report.spec);set('r-s1',d.report.s1);set('r-s2',d.report.s2);set('r-s3',d.report.s3);set('r-s4',d.report.s4)}
+    if(d.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',d.report.q);set('r-spec',d.report.spec);set('r-s1',d.report.s1);set('r-s2',d.report.s2);set('r-s3',d.report.s3);set('r-s4',d.report.s4);set('r-weapon',d.report.weapon);set('r-s5',d.report.s5);set('r-conc',d.report.conc);if(d.report.picks){window._picks=d.report.picks;window._kdPick=d.report.kd||'';window._goal=d.report.goal||'lower';renderPicks()}}
     window._geneNow=d.gene;if(d.spec)window._spec=d.spec;ran=true;
   }catch(e){}
 }
@@ -557,7 +665,7 @@ async function fetchResults(){
     buildConclusion();
   }catch(err){box.innerHTML='Could not reach /api/results — this works on the Cloud Run site (the GitHub Pages mirror has no server).'}
 }
-function rerunStage(n){if(n===4){incubate()}else if(n===6){compare()}else{run()}}
+function rerunStage(n){if(n===4){suggestWeapons()}else if(n===5){incubate()}else if(n===7){compare()}else{run()}}
 document.querySelectorAll('.stagehead').forEach((el,i)=>{const b=document.createElement('button');b.className='rerun';b.textContent='↻ RERUN THIS STAGE';b.onclick=()=>rerunStage(i);el.appendChild(b)});
 loadShelf();
 go(0);
@@ -567,11 +675,33 @@ run();
  <div style="background:#0d2733;color:#e8f6ff;border:2px solid #c33;border-radius:14px;padding:20px;max-width:520px;width:92vw">
   <h3 style="margin:0 0 6px">🛑 Kill this run?</h3>
   <p id="kill-state" style="margin:4px 0 12px;opacity:.9">…</p>
-  <p style="margin:4px 0">Killing stops <b>everything</b>: this page's work, the Stage 5 programme, and the Colab worker (it checks the kill switch between steps and halts; late results are refused). What should happen to the run's data?</p>
+  <p style="margin:4px 0">Killing stops <b>everything</b>: this page's work, the Stage 6 programme, and the Colab worker (it checks the kill switch between steps and halts; late results are refused). What should happen to the run's data?</p>
   <button class="s5btn" onclick="doKill('save')">💾 KILL AND SAVE — the run becomes a test tube in the specimen fridge; data also stays on the server</button>
   <button class="s5btn" onclick="doKill('protect')">🔒 KILL, SAVE AND PROTECT — a protected test tube in the fridge that future runs cannot touch; workspace cleared</button>
   <button class="s5btn" onclick="doKill('delete')" style="background:#8e1f1f;color:#fff">🗑️ KILL AND DELETE — wipe the session, all results and the job, everywhere</button>
   <button class="s5btn secondary" onclick="closeKill()">Cancel — keep running</button>
  </div>
 </div>
+<style>
+:root{--acc:#38c8ff;--ink:#e8f6ff;--panel:#0d2733;--line:#2a4a55;--amber:#e8a33d;--red:#8e1f1f;--red-line:#c33}
+.machine,.s5card{background:var(--panel)!important;border:1.5px solid var(--line)!important;border-radius:14px!important}
+.machine .screen{background:#071a23!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--ink)!important}
+.stagehead h2{font-size:19px!important;letter-spacing:.4px}
+.machine h3,.s5card h4{font-size:15px!important;letter-spacing:.3px;margin:4px 0}
+button,.s5btn,.autobtn,.rerun{border-radius:10px!important;font-weight:600}
+.s5btn{background:var(--acc);color:#06222e;border:1px solid var(--acc);padding:9px 14px;cursor:pointer}
+.s5btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.s5btn.goal{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn-danger{background:var(--red)!important;color:#fff!important;border:1px solid var(--red-line)!important;padding:8px 14px;cursor:pointer;font-weight:700}
+.goalbtn{background:var(--red)!important;color:#fff!important;border:1px solid var(--red-line)!important}
+.goalbtn.armed{background:#5c1212!important}
+.goalbtn:disabled{opacity:.45}
+.goalbtn:not(:disabled):hover{filter:brightness(1.15)}
+.nav .primary{background:var(--acc)!important;color:#06222e!important}
+.tube-del{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border:1px solid var(--red-line);border-radius:50%;width:20px;height:20px;line-height:1;cursor:pointer;font-size:12px}
+.goal,.wpick{border:1px solid var(--line)!important;border-radius:10px!important}
+.s5btn.small{padding:5px 10px;font-size:13px}
+.wp-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed var(--line);padding:6px 0}
+.goalbtn.small,.goalstatus{color:var(--amber);font-weight:600}
+</style>
 </body></html>
