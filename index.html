@@ -795,8 +795,6 @@ async function fetchResults(){
 function rerunStage(n){if(n===4){suggestWeapons()}else if(n===5){incubate()}else if(n===7){compare()}else{run()}}
 document.querySelectorAll('.stagehead').forEach((el,i)=>{const b=document.createElement('button');b.className='rerun';b.textContent='↻ RERUN THIS STAGE';b.onclick=()=>rerunStage(i);el.appendChild(b)});
 loadShelf();
-go(0);
-run();
 </script><div id="gate-toast"></div>
 <div id="end-modal" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.75);z-index:1000;align-items:center;justify-content:center">
  <div style="background:#171b21;color:#eef4f8;border:1.5px solid #39424e;border-radius:14px;padding:20px;max-width:520px;width:92vw">
