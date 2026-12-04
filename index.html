@@ -267,8 +267,8 @@ function fillLocal(key){
  document.getElementById('r-s2').textContent='AlphaFold model AF-'+id+'-F1, mean pLDDT '+L.plddt.toFixed(1)+'. '+frac;
  document.getElementById('r-s3').textContent='STRING interaction network retrieved for '+gene+' (human, 9606).';
  document.getElementById('r-s4').textContent='Cohort repository retrieved: cBioPortal patient tumours and DepMap CRISPR dependency records (Chronos) for '+gene+'.';
- buildConclusion();enrich(gene,id);
- ran=true;
+ buildConclusion();enrich(gene,id).then(()=>saveSession());
+ ran=true;saveSession();
 }
 async function run(){
  const rawIn=document.getElementById('uid').value.trim();if(!rawIn){s1.innerHTML='Type a gene name or UniProt ID above first.';return}const _k=rawIn.toUpperCase();const _byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===_k);if(LOCAL[_k]){fillLocal(_k);return}if(_byId){fillLocal(_byId);return}s1.innerHTML='Resolving '+rawIn.toUpperCase()+' — finding its UniProt ID…';s2.innerHTML='Waiting for Stage 1…';const id=await resolveId(rawIn);let gene='—',name='—',plddt='—',frac='';
@@ -288,8 +288,8 @@ async function run(){
  s4.innerHTML='<span class="kv">RETRIEVAL COMPLETE</span><br>Shelf A — Patient tumours (cBioPortal): 100,000+ samples, ~300 studies<br>Shelf B — Dependencies (DepMap): CRISPR Chronos, by lineage<br><br><b style="color:#fff">'+gene+' — cohort record</b><br><a target="_blank" rel="noopener" href="https://www.cbioportal.org/results?cancer_study_list=all&gene_list='+encodeURIComponent(gene)+'">Prepared cBioPortal record ↗</a> · <a target="_blank" rel="noopener" href="https://depmap.org/portal/gene/'+encodeURIComponent(gene)+'?tab=overview">DepMap record ↗</a>';
  document.getElementById('r-spec').textContent=gene+' ('+id+')';
  document.getElementById('r-s1').textContent=R.s1;document.getElementById('r-s2').textContent=R.s2;document.getElementById('r-s3').textContent=R.s3;document.getElementById('r-s4').textContent=R.s4;
- buildConclusion();enrich(gene,id);
- ran=true;
+ buildConclusion();enrich(gene,id).then(()=>saveSession());
+ ran=true;saveSession();
 }
 function incubate(){
  const g=window._geneNow||'(no specimen loaded)';const t=document.getElementById('ptype').value;const n=document.getElementById('pname').value;
@@ -439,6 +439,30 @@ async function updateJobStatus(){
   }catch(e){window._jobDone=true;if(st)st.textContent='Progress unavailable offline — report unlocked.';if(fill)fill.style.width='100%';return true}
 }
 setInterval(()=>{if(cur===4&&window._jobDone===false){updateJobStatus();fetchResults()}},15000);
+
+async function saveSession(){
+  try{
+    const g=function(id){const e=document.getElementById(id);return e?e.textContent:''};
+    const payload={question:document.getElementById('qtext').value,uid:document.getElementById('uid').value,
+      gene:window._geneNow||'',spec:window._spec||null,
+      screens:{s1:s1.innerHTML,s2:s2.innerHTML,s3:s3.innerHTML,s4:s4.innerHTML},
+      report:{q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
+    if(!payload.gene)return;
+    await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  }catch(e){}
+}
+async function restoreSession(){
+  try{
+    const r=await fetch('/api/session');if(!r.ok)return;const d=await r.json();
+    if(!d||!d.gene)return;
+    document.getElementById('uid').value=d.uid||d.gene;
+    if(d.question)document.getElementById('qtext').value=d.question;
+    if(d.screens){s1.innerHTML=d.screens.s1||s1.innerHTML;s2.innerHTML=d.screens.s2||s2.innerHTML;s3.innerHTML=d.screens.s3||s3.innerHTML;s4.innerHTML=d.screens.s4||s4.innerHTML}
+    if(d.report){const set=function(id,v){const e=document.getElementById(id);if(e&&v)e.textContent=v};set('r-q',d.report.q);set('r-spec',d.report.spec);set('r-s1',d.report.s1);set('r-s2',d.report.s2);set('r-s3',d.report.s3);set('r-s4',d.report.s4)}
+    window._geneNow=d.gene;if(d.spec)window._spec=d.spec;ran=true;
+  }catch(e){}
+}
+restoreSession();
 async function fetchResults(){
   const box=document.getElementById('cg-results');
   box.innerHTML='Fetching from the lab server…';
