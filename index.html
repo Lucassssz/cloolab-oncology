@@ -151,7 +151,7 @@ body.easy-on .easyline{display:block}
  <div class="chips"><button class="chip" onclick="applyTemplate(0)">🎯 Raise THIS protein for CAR T</button><button class="chip" onclick="applyTemplate(1)">🧪 Drug combo on THIS protein — beat the sum?</button><button class="chip" onclick="applyTemplate(2)">🔌 Knock out THIS gene — what breaks?</button><button class="chip" onclick="applyTemplate(3)">🧬 Is THIS gene overactive in tumours?</button></div>
  <button class="autobtn" style="background:linear-gradient(90deg,#38c8ff,#38c8ff);color:#12161c" onclick="run().then(()=>go(1))">▶ RUN STAGE 1 NOW</button>
  <button class="autobtn" onclick="autoRun()">⏩ AUTO-RUN ALL STAGES</button>
- <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — SAVED RUNS (TAP A TUBE TO REOPEN · ✕ DELETES IT)</h4><div class="tubes" id="shelf"></div><p style="margin:6px 0 0;opacity:.85">Tubes are added when you 🛑 KILL RUN and choose SAVE or PROTECT. They live on the server — same fridge on every device.</p></div></div>
+ <div class="fridge"><h4>🧊 SPECIMEN FRIDGE — SAVED RUNS (TAP A TUBE TO REOPEN · ✕ DELETES IT)</h4><div class="tubes" id="shelf"></div><p style="margin:6px 0 0;opacity:.85">Tubes are added when you 🏁 END THIS EXPERIMENT, or 🛑 KILL RUN and choose SAVE or PROTECT. They live on the server — same fridge on every device.</p></div></div>
  <div class="qbar" id="qbar"></div><div style="height:14px"></div>
  <div class="machine"><div class="mfr"><b>SEQUENCER SQ-100</b><span>CAL DUE 2027-03</span></div><div class="vents"></div><h3>Sequence Identification</h3><p class="model">RESULT OF STAGE 1</p><p class="status"><span class="led"></span>READY</p><div class="screen" id="s1">Awaiting specimen. Use NEXT STAGE to run and proceed — identification runs when you leave this stage.</div><p class="easyline" id="e1">Easy words: this stage tells you WHO the worker is — its name, its job, its size.</p></div>
 </section>
@@ -275,7 +275,7 @@ body.easy-on .easyline{display:block}
  <p class="easyline">Easy words: put two workers side by side and compare their ID cards and shapes — like WT vs KO in your 5-ALA report.</p></div>
 </section>
 
-<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button id="killBtn" class="btn-danger" onclick="askKill()">🛑 KILL RUN</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
+<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button id="endBtn" onclick="askEnd()">🏁 END THIS EXPERIMENT</button><button id="killBtn" class="btn-danger" onclick="askKill()">🛑 KILL RUN</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
 <footer>ClooLab Oncology — a universal dry lab: any gene in, evidence out (UniProt · AlphaFold · STRING · cBioPortal · Human Protein Atlas · DGIdb · ChEMBL · CellGemma). Playful lab skin over professional records. Research use only.</footer>
 
@@ -525,6 +525,9 @@ async function askKill(){
   }catch(e){st.textContent='Could not read the server state — killing still works.'}
 }
 function closeKill(){document.getElementById('kill-modal').style.display='none'}
+function askEnd(){document.getElementById('end-modal').style.display='flex'}
+function closeEnd(){document.getElementById('end-modal').style.display='none'}
+async function doEnd(){closeEnd();await doKill('end');if(window.loadShelf)loadShelf()}
 async function doKill(mode){
   closeKill();
   window._runDead=true;
@@ -544,7 +547,7 @@ async function doKill(mode){
       window._spec=null;window._geneNow='';window._cg=null;ran=false;window._jobDone=false;
       loadJob();updateJobStatus();loadShelf();
     }
-    toast(mode==='save'?'🛑 Run killed — saved as a test tube in the specimen fridge (Stage 1 page); the data also stays on the server.':(mode==='protect'?'🛑 Run killed — a 🔒 protected test tube is in the fridge ('+(d.protected_runs||0)+' saved run(s) total); workspace cleared for the next run.':'🛑 Run killed and DELETED — session, results and job wiped everywhere.'));
+    toast(mode==='end'?'🏁 Experiment ended — the whole run is saved as a test tube in the specimen fridge (Stage 1). Workspace is clear for your next experiment.':(mode==='save'?'🛑 Run killed — saved as a test tube in the specimen fridge (Stage 1 page); the data also stays on the server.':(mode==='protect'?'🛑 Run killed — a 🔒 protected test tube is in the fridge ('+(d.protected_runs||0)+' saved run(s) total); workspace cleared for the next run.':'🛑 Run killed and DELETED — session, results and job wiped everywhere.')));
   }catch(e){toast('Kill request failed: '+e.message)}
 }
 
@@ -714,6 +717,14 @@ loadShelf();
 go(0);
 run();
 </script><div id="gate-toast"></div>
+<div id="end-modal" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.75);z-index:1000;align-items:center;justify-content:center">
+ <div style="background:#171b21;color:#eef4f8;border:1.5px solid #39424e;border-radius:14px;padding:20px;max-width:520px;width:92vw">
+  <h3 style="margin:0 0 6px">🏁 End this experiment?</h3>
+  <p style="margin:4px 0 12px;opacity:.9">The whole run — specimen, weapon choice, job and all results — is saved as a <b>test tube in the specimen fridge</b> (Stage 1), where you can reopen it any time. The workspace is then cleared for your next experiment, and a Colab worker still running this job is stopped.</p>
+  <button class="s5btn" onclick="doEnd()">🏁 END &amp; SAVE TO FRIDGE</button>
+  <button class="s5btn secondary" onclick="closeEnd()">Cancel — keep experimenting</button>
+ </div>
+</div>
 <div id="pack-modal" style="display:none;position:fixed;inset:0;background:rgba(5,6,8,.75);z-index:1000;align-items:center;justify-content:center">
  <div style="background:#171b21;color:#eef4f8;border:1.5px solid #39424e;border-radius:14px;padding:20px;max-width:520px;width:92vw">
   <h3 style="margin:0 0 6px">📦 Paper Pack — choose what goes in</h3>
