@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.21.0")
+app = FastAPI(title="ClooLab Oncology", version="1.22.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.21.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.22.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -607,6 +607,24 @@ async def get_archive():
     return {"archive": await _archive_load()}
 
 
+@app.post("/api/archive/delete")
+async def delete_archive_entry(payload: dict):
+    arch = await _archive_load()
+    try:
+        idx = int((payload or {}).get("index"))
+    except Exception:
+        idx = -1
+    if 0 <= idx < len(arch):
+        removed = arch.pop(idx)
+        ARCHIVE.clear()
+        ARCHIVE.extend(arch)
+        await _fs_doc_patch("cloolab_state", "archive", "entries",
+                            json.dumps(ARCHIVE), int(time.time()))
+        return {"status": "deleted", "removed_at": removed.get("saved_at"),
+                "protected_runs": len(ARCHIVE)}
+    return {"status": "not_found", "protected_runs": len(ARCHIVE)}
+
+
 @app.post("/api/kill")
 async def post_kill(payload: dict):
     global SESSION_MEM, JOB_MEM
@@ -617,14 +635,15 @@ async def post_kill(payload: dict):
     KILL["at"] = int(time.time())
     await _fs_kill_save()
     archived = False
-    if mode == "protect":
+    if mode in ("save", "protect"):
         arch = await _archive_load()
         entry = {"saved_at": int(time.time()),
+                 "kind": "protected" if mode == "protect" else "saved",
                  "session": SESSION_MEM or {},
                  "results": list(RESULTS),
                  "job": JOB_MEM or {}}
         new_arch = [entry] + list(arch)
-        del new_arch[10:]
+        del new_arch[25:]
         ARCHIVE.clear()
         ARCHIVE.extend(new_arch)
         await _fs_doc_patch("cloolab_state", "archive", "entries",
