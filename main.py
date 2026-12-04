@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.24.0")
+app = FastAPI(title="ClooLab Oncology", version="1.25.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.24.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.25.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -117,6 +117,8 @@ async def specimen(query: str):
             "normal_tissue": None,
             "dependency": None,
             "dependency_note": None,
+            "pdb": None,
+            "reactome": None,
         }
         r2 = await client.get(f"https://alphafold.ebi.ac.uk/api/prediction/{acc}", timeout=15)
         if r2.status_code == 200:
@@ -219,14 +221,50 @@ async def specimen(query: str):
                         data["expression_cohorts"] = expr
         except Exception:
             pass
+        # Experimental structures (RCSB PDB): real measured shapes, if any exist
+        try:
+            q = {"query": {"type": "terminal", "service": "text",
+                           "parameters": {"attribute": "rcsb_polymer_entity_container_identifiers.reference_sequence_identifiers.database_accession",
+                                          "operator": "exact_match", "value": acc}},
+                 "return_type": "entry",
+                 "request_options": {"results_content_type": ["experimental"], "paginate": {"start": 0, "rows": 5}}}
+            rp = await client.post("https://search.rcsb.org/rcsbsearch/v2/query?json", json=q, timeout=20)
+            if rp.status_code == 200:
+                pj = rp.json()
+                data["pdb"] = {"count": pj.get("total_count") or 0,
+                               "ids": [x.get("identifier") for x in (pj.get("result_set") or [])]}
+        except Exception:
+            pass
+        # Pathways (Reactome): which curated pathways this protein sits in
+        try:
+            rr2 = await client.get(f"https://reactome.org/ContentService/data/mapping/UniProt/{acc}/pathways", timeout=20)
+            if rr2.status_code == 200:
+                names = []
+                for row in rr2.json():
+                    nm = row.get("displayName")
+                    if nm and nm not in names:
+                        names.append(nm)
+                data["reactome"] = names[:8]
+        except Exception:
+            pass
         # Dependency: DepMap/Project Score gate their data APIs behind a bot check
         # (verified 2026-12-03) — no honest automated route exists; say so, never invent a score.
-        data["dependency"] = None
-        data["dependency_note"] = (
-            "CRISPR dependency (Chronos/Project Score): DepMap and Sanger CMP gate their data "
-            "endpoints behind a bot check, so no verified score can be pulled automatically. "
-            "Use the DepMap record link for the manual value."
-        )
+        if gene in DEPMAP_IDX:
+            dm = DEPMAP_IDX[gene]
+            data["dependency"] = dm
+            data["dependency_note"] = (
+                f"CRISPR dependency (DepMap Chronos, {dm.get('release','public release')}): mean score "
+                f"{dm['mean']} across {dm['n']} cell lines; {dm['frac_dep']}% of lines score <= -0.5 "
+                f"(likely dependent); strongest dependency {dm['min']} in {dm['min_line']}. "
+                "Scores at or below -1 are strong dependencies (median of common-essential genes is about -1)."
+            )
+        else:
+            data["dependency"] = None
+            data["dependency_note"] = (
+                "CRISPR dependency (Chronos/Project Score): DepMap and Sanger CMP gate their data "
+                "endpoints behind a bot check, so no verified score can be pulled automatically. "
+                "Use the DepMap record link for the manual value."
+            )
         # STRING interaction partners (top by combined score)
         try:
             rs = await client.get(
@@ -522,6 +560,15 @@ async def post_session(payload: dict):
 # merged only when it answers with JSON). Suggestions are DATABASE facts
 # about known interactions, never predictions; Stage 6 tests them.
 SUGGEST_CACHE: dict = {}
+DEPMAP_IDX: dict = {}
+try:
+    import os as _os
+    _idx_path = _os.path.join(_os.path.dirname(__file__), "depmap_index.json")
+    if _os.path.exists(_idx_path):
+        with open(_idx_path) as _f:
+            DEPMAP_IDX = json.load(_f)
+except Exception:
+    DEPMAP_IDX = {}
 MASTER_KEY_CLASS = ["Panobinostat", "Vorinostat", "Romidepsin",
                     "Decitabine", "Entinostat", "NVP-BHG712"]
 
@@ -624,7 +671,40 @@ async def suggest(gene: str, goal: str = "lower", partners: str = ""):
             good, note = items, "no goal-specific action known — showing all interactors"
         return {"via": via, "items": good[:10], "note": note}
 
+    # Open Targets: drugs already in clinical development for this target
+    ot_items = []
+    try:
+        async with _ext_client(15) as c:
+            ru = await c.get(f"https://rest.uniprot.org/uniprotkb/search",
+                             params={"query": f"gene:{gene} AND organism_id:9606 AND reviewed:true",
+                                     "fields": "accession,xref_ensembl", "format": "json", "size": 1})
+            ensg = None
+            for res in (ru.json().get("results") or []):
+                for xr in (res.get("uniProtKBCrossReferences") or []):
+                    if xr.get("database") == "Ensembl":
+                        for prop in (xr.get("properties") or []):
+                            if prop.get("key") == "GeneId":
+                                ensg = prop.get("value", "").split(".")[0]
+                        if ensg:
+                            break
+                if ensg:
+                    break
+            if ensg:
+                gql = {"query": '{ target(ensemblId: "%s") { drugAndClinicalCandidates { rows { drug { name } maxClinicalStage } } } }' % ensg}
+                ro = await c.post("https://api.platform.opentargets.org/api/v4/graphql", json=gql)
+                rows = (((ro.json().get("data") or {}).get("target") or {}).get("drugAndClinicalCandidates") or {}).get("rows") or []
+                for row in rows:
+                    stage = (row.get("maxClinicalStage") or "").replace("_", " ")
+                    ot_items.append({"name": (row.get("drug") or {}).get("name") or "",
+                                     "action": "clinical candidate · " + stage,
+                                     "approved": stage in ("PHASE 4", "APPROVED"),
+                                     "score": 0, "source": "Open Targets"})
+    except Exception:
+        ot_items = []
     groups = []
+    if ot_items:
+        groups.append({"via": "clinical pipeline — already in trials for this target (Open Targets)",
+                       "items": ot_items[:10], "note": ""})
     merged = list(dg.get(gene) or [])
     known = {i["name"].lower() for i in merged}
     for i in ch:
