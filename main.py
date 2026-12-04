@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.23.0")
+app = FastAPI(title="ClooLab Oncology", version="1.24.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.23.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.24.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -514,6 +514,135 @@ async def post_session(payload: dict):
     SESSION_MEM = sess
     await _fs_session_save(sess)
     return {"status": "session_saved", "updated": sess["updated"]}
+
+
+# ---- Drug suggestions (Stage 5: Choose the Weapon) ----
+# Sources: DGIdb (gene -> known drug interactions, GraphQL) as the primary,
+# ChEMBL mechanisms best-effort (may be unreachable from some networks —
+# merged only when it answers with JSON). Suggestions are DATABASE facts
+# about known interactions, never predictions; Stage 6 tests them.
+SUGGEST_CACHE: dict = {}
+MASTER_KEY_CLASS = ["Panobinostat", "Vorinostat", "Romidepsin",
+                    "Decitabine", "Entinostat", "NVP-BHG712"]
+
+
+
+def _ext_client(timeout: float):
+    """Outbound client honouring the local-test proxy env (unset in production)."""
+    _proxy = os.environ.get('CLOOLAB_PROXY') or None
+    _verify = os.environ.get('CLOOLAB_INSECURE') != '1'
+    return httpx.AsyncClient(trust_env=False, proxy=_proxy, verify=_verify,
+                             timeout=timeout, follow_redirects=True)
+
+async def _dgidb(names: list) -> dict:
+    q = {"query": "{ genes(names: %s) { nodes { name interactions { interactionScore drug { name approved } interactionTypes { type } } } } }" % json.dumps(names)}
+    out = {}
+    try:
+        async with _ext_client(20) as c:
+            r = await c.post("https://dgidb.org/api/graphql", json=q)
+            nodes = ((r.json().get("data") or {}).get("genes") or {}).get("nodes") or []
+            for node in nodes:
+                items = []
+                for it in node.get("interactions") or []:
+                    drug = it.get("drug") or {}
+                    types = [t.get("type") for t in (it.get("interactionTypes") or []) if t.get("type")]
+                    items.append({"name": drug.get("name") or "",
+                                  "action": ", ".join(types) or "interactor",
+                                  "approved": bool(drug.get("approved")),
+                                  "score": it.get("interactionScore") or 0,
+                                  "source": "DGIdb"})
+                items.sort(key=lambda x: -x["score"])
+                out[node["name"]] = items
+    except Exception:
+        pass
+    return out
+
+
+async def _chembl(gene: str) -> list:
+    items = []
+    try:
+        base = "https://www.ebi.ac.uk/chembl/api/data"
+        async with _ext_client(8) as c:
+            r = await c.get(f"{base}/target/search", params={"q": gene, "format": "json", "limit": 5})
+            if not r.text.strip().startswith("{"):
+                return []
+            targets = (r.json().get("targets") or [])
+            tid = None
+            for t in targets:
+                if t.get("organism") == "Homo sapiens" and t.get("target_type") == "SINGLE PROTEIN":
+                    tid = t.get("target_chembl_id"); break
+            if not tid:
+                return []
+            r = await c.get(f"{base}/mechanism", params={"target_chembl_id": tid, "format": "json", "limit": 20})
+            if not r.text.strip().startswith("{"):
+                return []
+            seen = set()
+            for m in (r.json().get("mechanisms") or []):
+                mid = m.get("parent_molecule_chembl_id") or m.get("molecule_chembl_id")
+                if not mid or mid in seen:
+                    continue
+                seen.add(mid)
+                name, smiles, phase = mid, "", 0
+                try:
+                    rm = await c.get(f"{base}/molecule/{mid}", params={"format": "json"})
+                    mj = rm.json()
+                    name = mj.get("pref_name") or mid
+                    smiles = ((mj.get("molecule_structures") or {}).get("canonical_smiles") or "")
+                    phase = mj.get("max_phase") or 0
+                except Exception:
+                    pass
+                items.append({"name": name.title() if name.isupper() else name,
+                              "action": (m.get("action_type") or "interactor").lower(),
+                              "approved": (phase or 0) >= 4,
+                              "score": 0, "source": "ChEMBL", "smiles": smiles})
+                if len(items) >= 8:
+                    break
+    except Exception:
+        return items
+    return items
+
+
+@app.get("/api/suggest")
+async def suggest(gene: str, goal: str = "lower", partners: str = ""):
+    gene = (gene or "").strip().upper()
+    goal = goal if goal in ("raise", "lower", "kill") else "lower"
+    plist = [x.strip().upper() for x in (partners or "").split(",") if x.strip()][:3]
+    key = (gene, goal, ",".join(plist))
+    if key in SUGGEST_CACHE and time.time() - SUGGEST_CACHE[key][0] < 3600:
+        return SUGGEST_CACHE[key][1]
+    names = [gene] + [x for x in plist if x != gene]
+    dg = await _dgidb(names)
+    ch = await _chembl(gene)
+    prefer = {"raise": ("agonist", "activator", "binder", "modulator"),
+              "lower": ("inhibitor", "antagonist", "blocker", "degrader"),
+              "kill": ("inhibitor", "antagonist", "blocker", "degrader", "binder")}[goal]
+
+    def shape(items, via):
+        good = [i for i in items if any(p in i["action"] for p in prefer)]
+        note = ""
+        if items and not good:
+            good, note = items, "no goal-specific action known — showing all interactors"
+        return {"via": via, "items": good[:10], "note": note}
+
+    groups = []
+    merged = list(dg.get(gene) or [])
+    known = {i["name"].lower() for i in merged}
+    for i in ch:
+        if i["name"].lower() not in known:
+            merged.append(i)
+    if merged:
+        groups.append(shape(merged, gene + " itself"))
+    for pn in plist:
+        if dg.get(pn):
+            groups.append(shape(dg[pn], "teammate " + pn))
+    if goal == "raise":
+        groups.append({"via": "master-key class (epigenetic — opens silenced genes generally)",
+                       "items": [{"name": n, "action": "epigenetic opener", "approved": n in ("Panobinostat", "Vorinostat", "Romidepsin", "Decitabine"), "score": 0, "source": "class"} for n in MASTER_KEY_CLASS],
+                       "note": ""})
+    out = {"gene": gene, "goal": goal, "groups": groups,
+           "sources_ok": {"dgidb": bool(dg), "chembl": bool(ch)}}
+    SUGGEST_CACHE[key] = (time.time(), out)
+    return out
 
 
 # ---- Kill switch + protected archive ----
