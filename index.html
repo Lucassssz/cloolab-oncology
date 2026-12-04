@@ -682,7 +682,7 @@ async function fetchResults(){
     const dn=(x.top_down||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
     window._cg={x:x,when:when,up:up,dn:dn};
     const lines=d.results.map(en=>{const y=en.result||{};return new Date(en.received*1000).toLocaleString()+' — '+(y.perturbation||'—')+' · '+(y.verdict||'—')});
-    box.innerHTML='<b>Latest CellGemma result — auto-fetched</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+' · Cell line: '+(x.cell_line||'—')+'<br><b>Verdict: '+(x.verdict||'—')+'</b><br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—')+'<br><br><b>ALL RESULTS ('+d.results.length+')</b><br>'+lines.join('<br>');
+    box.innerHTML='<b>Latest CellGemma result — auto-fetched</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+' · Cell line: '+(x.cell_line||'—')+'<br><b>Verdict: '+(x.verdict||'—')+'</b><br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—')+'<br><img src="/api/chart/result/0.svg" alt="Top movers chart" style="max-width:100%;margin-top:8px;border-radius:10px">'+(d.results.length>1?'<br><b>SCREEN SUMMARY</b><br><img src="/api/chart/screen.svg" alt="Screen summary chart" style="max-width:100%;margin-top:4px;border-radius:10px">':'')+'<br><br><b>ALL RESULTS ('+d.results.length+')</b><br>'+lines.join('<br>');
     const cell=document.getElementById('r-s5'); if(cell){cell.style.whiteSpace='pre-line';cell.textContent='CellGemma result received '+when+': '+(x.perturbation||'')+' · Cell line: '+(x.cell_line||'—')+' · Verdict: '+(x.verdict||'—')+' — UP: '+(up||'—')+' · DOWN: '+(dn||'—')+'\n\nALL RESULTS ('+d.results.length+'):\n'+lines.join('\n')}
     buildConclusion();
   }catch(err){box.innerHTML='Could not reach /api/results — this works on the Cloud Run site (the GitHub Pages mirror has no server).'}
@@ -702,9 +702,10 @@ run();
    <label><input type="checkbox" class="packpart" value="evidence" checked> 2 · Specimen & evidence</label>
    <label><input type="checkbox" class="packpart" value="weapon" checked> 3 · Weapon choice</label>
    <label><input type="checkbox" class="packpart" value="results" checked> 4 · Perturbation results</label>
-   <label><input type="checkbox" class="packpart" value="lit" checked> 5 · Literature strip</label>
-   <label><input type="checkbox" class="packpart" value="validation" checked> 6 · Validation plan</label>
-   <label><input type="checkbox" class="packpart" value="labels" checked> 7 · Honesty labels</label>
+   <label><input type="checkbox" class="packpart" value="figures" checked> 5 · Figures (charts)</label>
+   <label><input type="checkbox" class="packpart" value="lit" checked> 6 · Literature strip</label>
+   <label><input type="checkbox" class="packpart" value="validation" checked> 7 · Validation plan</label>
+   <label><input type="checkbox" class="packpart" value="labels" checked> 8 · Honesty labels</label>
   </div>
   <button class="s5btn" onclick="exportPack('md')">⬇️ EXPORT AS MARKDOWN (.md)</button>
   <button class="s5btn" onclick="exportPack('pdf')">⬇️ EXPORT AS PDF</button>
