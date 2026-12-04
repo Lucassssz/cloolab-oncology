@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.20.0")
+app = FastAPI(title="ClooLab Oncology", version="1.21.0")
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +60,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.20.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.21.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
@@ -378,6 +378,8 @@ async def _fs_load():
 @app.post("/api/results")
 async def post_result(payload: dict):
     """Receive a prediction result pushed from the Colab notebook or Doraemon."""
+    if KILL["killed"]:
+        return {"status": "killed", "detail": "Run was killed from the website — result not stored."}
     import time as _t
     entry = {"received": int(_t.time()), "result": payload}
     RESULTS.insert(0, entry)
@@ -459,6 +461,9 @@ async def post_job(payload: dict):
     }
     JOB_MEM = job
     await _fs_job_save(job)
+    if KILL["killed"]:
+        KILL["killed"] = False
+        await _fs_kill_save()
     return {"status": "job_set", "job": job}
 
 
@@ -509,6 +514,131 @@ async def post_session(payload: dict):
     SESSION_MEM = sess
     await _fs_session_save(sess)
     return {"status": "session_saved", "updated": sess["updated"]}
+
+
+# ---- Kill switch + protected archive ----
+# POST /api/kill stops every run: the page aborts its own work, the Colab
+# worker polls /api/killswitch between steps and stops, and late results
+# are refused. Modes: save (data stays), protect (copy into the archive,
+# then clear the workspace), delete (wipe session + results + job).
+KILL = {"killed": False, "at": 0}
+ARCHIVE: list = []
+
+
+async def _fs_doc_patch(collection: str, doc: str, field: str, value: str, ts: int):
+    try:
+        project, token = await _fs_client()
+        url = (f"https://firestore.googleapis.com/v1/projects/{project}"
+               f"/databases/(default)/documents/{collection}/{doc}")
+        body = {"fields": {field: {"stringValue": value},
+                           "updated": {"integerValue": str(ts)}}}
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            await c.patch(url, json=body, headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        pass
+
+
+async def _fs_doc_get(collection: str, doc: str, field: str):
+    try:
+        project, token = await _fs_client()
+        url = (f"https://firestore.googleapis.com/v1/projects/{project}"
+               f"/databases/(default)/documents/{collection}/{doc}")
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            r = await c.get(url, headers={"Authorization": f"Bearer {token}"})
+            f = (r.json().get("fields") or {})
+            if field in f:
+                return json.loads(f[field]["stringValue"])
+    except Exception:
+        pass
+    return None
+
+
+async def _fs_doc_delete(collection: str, doc: str):
+    try:
+        project, token = await _fs_client()
+        url = (f"https://firestore.googleapis.com/v1/projects/{project}"
+               f"/databases/(default)/documents/{collection}/{doc}")
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as c:
+            await c.delete(url, headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        pass
+
+
+async def _fs_kill_save():
+    await _fs_doc_patch("cloolab_state", "killswitch", "state",
+                        json.dumps(KILL), int(KILL.get("at") or time.time()))
+
+
+async def _fs_results_clear():
+    try:
+        project, token = await _fs_client()
+        base = f"https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents"
+        q = {"structuredQuery": {"from": [{"collectionId": "cloolab_results"}],
+                                 "select": {"fields": [{"fieldPath": "__name__"}]}, "limit": 100}}
+        async with httpx.AsyncClient(trust_env=False, timeout=15) as c:
+            r = await c.post(base + ":runQuery", json=q, headers={"Authorization": f"Bearer {token}"})
+            for row in r.json():
+                name = ((row.get("document") or {}).get("name") or "")
+                if name:
+                    doc_id = name.rsplit("/", 1)[-1]
+                    await c.delete(f"{base}/cloolab_results/{doc_id}",
+                                   headers={"Authorization": f"Bearer {token}"})
+    except Exception:
+        pass
+
+
+async def _archive_load():
+    global ARCHIVE
+    if not ARCHIVE:
+        stored = await _fs_doc_get("cloolab_state", "archive", "entries")
+        if stored:
+            ARCHIVE = stored
+    return ARCHIVE
+
+
+@app.get("/api/killswitch")
+async def get_killswitch():
+    arch = await _archive_load()
+    return {"killed": KILL["killed"], "at": KILL["at"], "protected_runs": len(arch)}
+
+
+@app.get("/api/archive")
+async def get_archive():
+    return {"archive": await _archive_load()}
+
+
+@app.post("/api/kill")
+async def post_kill(payload: dict):
+    global SESSION_MEM, JOB_MEM
+    mode = (payload or {}).get("mode") or "save"
+    if mode not in ("save", "protect", "delete"):
+        mode = "save"
+    KILL["killed"] = True
+    KILL["at"] = int(time.time())
+    await _fs_kill_save()
+    archived = False
+    if mode == "protect":
+        arch = await _archive_load()
+        entry = {"saved_at": int(time.time()),
+                 "session": SESSION_MEM or {},
+                 "results": list(RESULTS),
+                 "job": JOB_MEM or {}}
+        new_arch = [entry] + list(arch)
+        del new_arch[10:]
+        ARCHIVE.clear()
+        ARCHIVE.extend(new_arch)
+        await _fs_doc_patch("cloolab_state", "archive", "entries",
+                            json.dumps(ARCHIVE), int(time.time()))
+        archived = True
+    if mode in ("protect", "delete"):
+        RESULTS.clear()
+        await _fs_results_clear()
+        SESSION_MEM = {}
+        await _fs_doc_delete("cloolab_state", "session")
+        JOB_MEM = dict(DEFAULT_JOB)
+        await _fs_job_save(JOB_MEM)
+    return {"status": "killed", "mode": mode, "archived": archived,
+            "protected_runs": len(ARCHIVE)}
 
 
 @app.get("/")
