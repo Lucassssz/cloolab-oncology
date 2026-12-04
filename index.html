@@ -194,7 +194,7 @@ body.easy-on .easyline{display:block}
  <div class="s5card">
   <h4>▶ STEP 2 · RUN IT</h4>
   <p style="margin:4px 0"><b>Main route — Colab worker:</b> open the worker notebook, set T4 GPU, press <b>Run all</b>. It downloads the job from Step 1, runs it, and the results stream into Step 3 below by themselves.</p>
-  <a href="https://colab.research.google.com/github/Lucassssz/cloolab-oncology/blob/main/notebooks/cellgemma_worker_v8.ipynb" target="_blank" rel="noopener"><button class="s5btn">🧬 OPEN THE COLAB WORKER NOTEBOOK ↗</button></a>
+  <a href="https://colab.research.google.com/github/Lucassssz/cloolab-oncology/blob/main/notebooks/cellgemma_worker_v9.ipynb" target="_blank" rel="noopener"><button class="s5btn">🧬 OPEN THE COLAB WORKER NOTEBOOK ↗</button></a>
   <p style="margin:4px 0">This opens <b>your worker notebook itself</b> (not the Colab homepage): set the runtime to T4 GPU, then Run all — it fetches the job from Step 1 by itself.</p>
   <div style="border-top:1px dashed #2a4a55;margin-top:12px;padding-top:10px">
    <p style="margin:4px 0"><b>Side route — local programme</b> (programme preparation only — real CellGemma runs happen in the Colab worker):</p>
@@ -244,7 +244,7 @@ body.easy-on .easyline{display:block}
  <p class="easyline">Easy words: put two workers side by side and compare their ID cards and shapes — like WT vs KO in your 5-ALA report.</p></div>
 </section>
 
-<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
+<div class="nav"><button id="backBtn" onclick="step(-1)">← PREVIOUS STAGE</button><button id="killBtn" onclick="askKill()" style="background:#8e1f1f;color:#fff;border:1px solid #c33;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:bold">🛑 KILL RUN</button><button class="primary" id="nextBtn" onclick="step(1)">NEXT STAGE →</button></div>
 
 <footer>Complete Edition v1.17.0 — a universal dry-lab: type ANY gene and it is identified, folded, networked and checked against real cancer cohorts (UniProt · AlphaFold · STRING · cBioPortal · Human Protein Atlas); set ANY perturbation job in Stage 5 and the Colab worker runs CellGemma and returns the results. No protein is built in — proteins exist only as data you fetch. Playful Lab skin over professional records: staged pages, evidence stamps, PDF export.</footer>
 
@@ -271,7 +271,8 @@ function fillLocal(key){
  ran=true;saveSession();
 }
 async function run(){
- const rawIn=document.getElementById('uid').value.trim();if(!rawIn){s1.innerHTML='Type a gene name or UniProt ID above first.';return}const _k=rawIn.toUpperCase();const _byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===_k);if(LOCAL[_k]){fillLocal(_k);return}if(_byId){fillLocal(_byId);return}s1.innerHTML='Resolving '+rawIn.toUpperCase()+' — finding its UniProt ID…';s2.innerHTML='Waiting for Stage 1…';const id=await resolveId(rawIn);let gene='—',name='—',plddt='—',frac='';
+ window._runDead=false;
+ const rawIn=document.getElementById('uid').value.trim();if(!rawIn){s1.innerHTML='Type a gene name or UniProt ID above first.';return}const _k=rawIn.toUpperCase();const _byId=Object.keys(LOCAL).find(g=>LOCAL[g].id===_k);if(LOCAL[_k]){fillLocal(_k);return}if(_byId){fillLocal(_byId);return}s1.innerHTML='Resolving '+rawIn.toUpperCase()+' — finding its UniProt ID…';s2.innerHTML='Waiting for Stage 1…';const id=await resolveId(rawIn);if(window._runDead)return;let gene='—',name='—',plddt='—',frac='';
  try{const r=await fetchT('https://rest.uniprot.org/uniprotkb/'+id+'?format=json');const j=await r.json();
   name=(j.proteinDescription&&j.proteinDescription.recommendedName)?j.proteinDescription.recommendedName.fullName.value:'Unnamed protein';gene=(j.genes&&j.genes[0]&&j.genes[0].geneName)?j.genes[0].geneName.value:id;
   R.s1=gene+' — '+name+'. '+j.primaryAccession+', '+j.organism.scientificName+', '+(j.sequence?j.sequence.length:'?')+' aa, reviewed (Swiss-Prot).';
@@ -294,7 +295,7 @@ async function run(){
 function incubate(){
  const g=window._geneNow||'(no specimen loaded)';const t=document.getElementById('ptype').value;const n=document.getElementById('pname').value;
  const out=document.getElementById('incout');let p=0;out.innerHTML='Programme running — '+t+' on '+g+'…<div style="background:#17303a;border-radius:99px;height:8px;margin-top:8px"><div id="incbar" style="background:#e8a33d;height:8px;border-radius:99px;width:0%;transition:width .3s"></div></div>';
- const iv=setInterval(()=>{p+=20;var b=document.getElementById('incbar');if(b)b.style.width=p+'%';if(p>=100){clearInterval(iv);tabs[4].classList.add('done');
+ window._incIv=setInterval(()=>{p+=20;var b=document.getElementById('incbar');if(b)b.style.width=p+'%';if(p>=100){clearInterval(window._incIv);tabs[4].classList.add('done');
   const txt='Protocol "'+n+'" ('+t+') prepared for '+g+'. Real CellGemma runs happen in the Colab worker (Step 2) — set the job in Step 1, Run all there, and the results land in Step 3.';out.innerHTML='<b>Programme prepared — '+g+'</b><br>'+txt
   document.getElementById('r-s5').textContent=txt;fetchResults();
  }},350);
@@ -361,6 +362,7 @@ function buildConclusion(){
 async function exportReport(){await fetchResults();window.print()}
 async function enrich(gene,id){
   try{
+    if(window._runDead)return;
     const r=await fetch('/api/specimen/'+encodeURIComponent(gene));const d=await r.json().catch(()=>({}));if(!r.ok||!d.accession){const msg='<br><span class="kv">⚠️ Live lookup failed for "'+gene+'": '+(d.detail||'server error')+'</span>';s1.innerHTML+=msg;s2.innerHTML+=msg;return}
     if(d.function){s1.innerHTML+='<br><span class="kv">Function: '+d.function+'</span>';const c=document.getElementById('r-s1');if(c)c.textContent+=' Function: '+d.function}
     const st=d.structure||{};
@@ -440,7 +442,42 @@ async function updateJobStatus(){
 }
 setInterval(()=>{if(cur===4&&window._jobDone===false){updateJobStatus();fetchResults()}},15000);
 
+
+async function askKill(){
+  const m=document.getElementById('kill-modal');m.style.display='flex';
+  const st=document.getElementById('kill-state');st.textContent='Reading the current run…';
+  try{
+    const ks=await (await fetch('/api/killswitch')).json();
+    const rr=await (await fetch('/api/results')).json();
+    const jj=await (await fetch('/api/job')).json();
+    st.textContent='Current run: job = '+(jj.type||'—')+' / '+(jj.watch_gene||jj.knockdown_gene||'no gene')+' · results in inbox = '+((rr.results||[]).length)+' · protected runs already archived = '+(ks.protected_runs||0)+(ks.killed?' · ⚠️ kill switch is currently ON':'');
+  }catch(e){st.textContent='Could not read the server state — killing still works.'}
+}
+function closeKill(){document.getElementById('kill-modal').style.display='none'}
+async function doKill(mode){
+  closeKill();
+  window._runDead=true;
+  if(window._incIv){clearInterval(window._incIv);window._incIv=null}
+  try{
+    const r=await fetch('/api/kill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:mode})});
+    const d=await r.json();
+    if(mode!=='save'){
+      s1.innerHTML='Awaiting specimen. Use NEXT STAGE to run and proceed — identification runs when you leave this stage.';
+      s2.innerHTML='Viewport empty — complete Stage 1 first.';
+      s3.innerHTML='No network loaded — complete Stage 1 first.';
+      s4.innerHTML='Cohorts in cold storage — complete Stage 1 first.';
+      ['r-q','r-spec','r-s1','r-s2','r-s3','r-s4','r-s5','r-conc'].forEach(function(id){const e=document.getElementById(id);if(e)e.textContent='—'});
+      const cg=document.getElementById('cg-results');if(cg)cg.innerHTML='';
+      const io=document.getElementById('incout');if(io)io.textContent='Unit idle.';
+      document.getElementById('uid').value='';document.getElementById('qtext').value='';
+      window._spec=null;window._geneNow='';window._cg=null;ran=false;window._jobDone=false;
+      loadJob();updateJobStatus();
+    }
+    toast(mode==='save'?'🛑 Run killed — data SAVED on the server. Send a new job whenever you are ready.':(mode==='protect'?'🛑 Run killed — a protected copy is archived ('+(d.protected_runs||0)+' protected run(s)); workspace cleared for the next run.':'🛑 Run killed and DELETED — session, results and job wiped everywhere.'));
+  }catch(e){toast('Kill request failed: '+e.message)}
+}
 async function saveSession(){
+  if(window._runDead)return;
   try{
     const g=function(id){const e=document.getElementById(id);return e?e.textContent:''};
     const payload={question:document.getElementById('qtext').value,uid:document.getElementById('uid').value,
@@ -485,4 +522,16 @@ document.querySelectorAll('.stagehead').forEach((el,i)=>{const b=document.create
 renderShelf();
 go(0);
 run();
-</script><div id="gate-toast"></div></body></html>
+</script><div id="gate-toast"></div>
+<div id="kill-modal" style="display:none;position:fixed;inset:0;background:rgba(2,16,22,.72);z-index:1000;align-items:center;justify-content:center">
+ <div style="background:#0d2733;color:#e8f6ff;border:2px solid #c33;border-radius:14px;padding:20px;max-width:520px;width:92vw">
+  <h3 style="margin:0 0 6px">🛑 Kill this run?</h3>
+  <p id="kill-state" style="margin:4px 0 12px;opacity:.9">…</p>
+  <p style="margin:4px 0">Killing stops <b>everything</b>: this page's work, the Stage 5 programme, and the Colab worker (it checks the kill switch between steps and halts; late results are refused). What should happen to the run's data?</p>
+  <button class="s5btn" onclick="doKill('save')">💾 KILL AND SAVE — data stays on the server for this workspace</button>
+  <button class="s5btn" onclick="doKill('protect')">🔒 KILL, SAVE AND PROTECT — archive a copy future runs cannot touch, then clear the workspace</button>
+  <button class="s5btn" onclick="doKill('delete')" style="background:#8e1f1f;color:#fff">🗑️ KILL AND DELETE — wipe the session, all results and the job, everywhere</button>
+  <button class="s5btn secondary" onclick="closeKill()">Cancel — keep running</button>
+ </div>
+</div>
+</body></html>
