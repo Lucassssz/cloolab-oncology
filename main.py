@@ -22,7 +22,15 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 BASE = Path(__file__).parent
-app = FastAPI(title="ClooLab Oncology", version="1.31.0")
+app = FastAPI(title="ClooLab Oncology", version="1.35.0")
+
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://lucassssz.github.io", "http://localhost:8791", "http://127.0.0.1:8791"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 KNOWN = {
     "GPNMB": "Q14956", "ALAD": "P13716", "FECH": "P22830", "EGFR": "P00533",
@@ -60,7 +68,7 @@ async def resolve_accession(client: httpx.AsyncClient, query: str) -> str:
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "service": "cloolab-oncology", "version": "1.31.0", "time": int(time.time())}
+    return {"status": "ok", "service": "cloolab-oncology", "version": "1.35.0", "time": int(time.time())}
 
 
 @app.get("/api/specimen/{query}")
