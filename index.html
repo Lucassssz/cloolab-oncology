@@ -138,7 +138,7 @@ body.easy-on .easyline{display:block}
 #s5 label{margin-top:9px}
 </style></head><body class="easy-on on-home">
 
-<div class="plate"><div><h1>🧬 <span class="grad">LUCAS DRY LAB</span> · COMPUTATIONAL ONCOLOGY</h1><div class="sub">DRY LAB SYSTEM · PLAYFUL LAB EDITION</div></div><div class="flasks"><div class="flask"><i></i><i></i><i></i></div><div class="flask f2"><i></i><i></i><i></i></div><div class="flask f3"><i></i><i></i><i></i></div></div><label class="switch"><input type="checkbox" id="easyToggle" checked onchange="document.body.classList.toggle('easy-on',this.checked)"> EASY WORDS</label><div class="meta">OPERATOR: L. LIM<br>SYSTEM REV: 1.34.0 · SOP-DL-001</div></div>
+<div class="plate"><div><h1>🧬 <span class="grad">LUCAS DRY LAB</span> · COMPUTATIONAL ONCOLOGY</h1><div class="sub">DRY LAB SYSTEM · PLAYFUL LAB EDITION</div></div><div class="flasks"><div class="flask"><i></i><i></i><i></i></div><div class="flask f2"><i></i><i></i><i></i></div><div class="flask f3"><i></i><i></i><i></i></div></div><label class="switch"><input type="checkbox" id="easyToggle" checked onchange="document.body.classList.toggle('easy-on',this.checked)"> EASY WORDS</label><div class="meta">OPERATOR: L. LIM<br>SYSTEM REV: 1.35.0 · SOP-DL-001</div></div>
 
 <nav class="tabs">
  <button class="hometab" onclick="showHome()">🏠 HOME</button>
@@ -311,6 +311,7 @@ body.easy-on .easyline{display:block}
 
 <script>
 let cur=0,ran=false;const R={};
+const API=location.hostname.endsWith('github.io')?'https://cloolab-oncology-188864734457.asia-northeast1.run.app':'';
 const tabs=[...document.querySelectorAll('.tab')],pages=[...document.querySelectorAll('.page')];
 function go(n){document.body.classList.remove('on-home');if(n===6&&window._jobDone===false){toast('⏳ Colab has not finished this job yet — '+window._jobProgressText+' The report unlocks when the run completes.');return}cur=Math.max(0,Math.min(pages.length-1,n));if(n===5||n===6){fetchResults()}if(n===5){loadJob();updateJobStatus()}if(n===4){prepWeapon()}tabs.forEach((t,i)=>t.classList.toggle('active',i===cur));pages.forEach((p,i)=>p.classList.toggle('active',i===cur));document.getElementById('backBtn').style.visibility=cur===0?'hidden':'visible';document.getElementById('nextBtn').textContent=cur===pages.length-1?'— END —':'NEXT STAGE →';window.scrollTo({top:0,behavior:'smooth'})}
 async function step(d){if(d>0&&cur===0&&!ran){await run()}if(d>0&&cur+d===6)await updateJobStatus();if(d>0&&cur<pages.length-1)tabs[cur].classList.add('done');go(cur+d)}
@@ -391,12 +392,12 @@ function renderShelf(){
   }).join('');
 }
 async function loadShelf(){
-  try{const r=await fetch('/api/archive');const d=await r.json();TUBES=d.archive||[];renderShelf()}catch(e){}
+  try{const r=await fetch(API+'/api/archive');const d=await r.json();TUBES=d.archive||[];renderShelf()}catch(e){}
 }
 function addTube(){loadShelf()}
 async function openTube(i){
   try{
-    const r=await fetch('/api/archive/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});
+    const r=await fetch(API+'/api/archive/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});
     const d=await r.json();
     if(d.status!=='restored'){toast('Could not reopen that tube.');return}
     const sess=d.session||{};
@@ -411,7 +412,7 @@ async function openTube(i){
 async function deleteTube(i){
   if(!confirm('Delete this saved run (test tube) permanently?'))return;
   try{
-    const r=await fetch('/api/archive/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});
+    const r=await fetch(API+'/api/archive/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:i})});
     const d=await r.json();
     toast(d.status==='deleted'?'🗑️ Test tube deleted.':'Nothing deleted.');
     loadShelf();
@@ -461,7 +462,7 @@ async function exportReport(){await fetchResults();window.print()}
 async function enrich(gene,id){
   try{
     if(window._runDead)return;
-    const r=await fetch('/api/specimen/'+encodeURIComponent(gene));const d=await r.json().catch(()=>({}));window._geneNow=gene;if(d&&d.accession)window._spec=d;if(!r.ok||!d.accession){const msg='<br><span class="kv">⚠️ Live lookup failed for "'+gene+'": '+(d.detail||'server error')+'</span>';s1.innerHTML+=msg;s2.innerHTML+=msg;return}
+    const r=await fetch(API+'/api/specimen/'+encodeURIComponent(gene));const d=await r.json().catch(()=>({}));window._geneNow=gene;if(d&&d.accession)window._spec=d;if(!r.ok||!d.accession){const msg='<br><span class="kv">⚠️ Live lookup failed for "'+gene+'": '+(d.detail||'server error')+'</span>';s1.innerHTML+=msg;s2.innerHTML+=msg;return}
     if(d.function){s1.innerHTML+='<br><span class="kv">Function: '+d.function+'</span>';const c=document.getElementById('r-s1');if(c)c.textContent+=' Function: '+d.function}
     const st=d.structure||{};
     if(st.low_ranges&&st.low_ranges.length){const lt='Low-confidence residues (pLDDT < 50, model numbering): '+st.low_ranges.join(', ')+' — '+st.low_residues+' of '+st.model_residues+' residues. Treat those stretches as shape unknown, often disordered.';s2.innerHTML+='<br><span class="kv">'+lt+'</span>';const c=document.getElementById('r-s2');if(c)c.textContent+=' '+lt}
@@ -486,7 +487,7 @@ function jobSummary(j){
 }
 async function loadJob(){
   const el=document.getElementById('job-current');if(!el)return;
-  try{const r=await fetch('/api/job');const j=await r.json();
+  try{const r=await fetch(API+'/api/job');const j=await r.json();
     el.innerHTML='<b>'+jobSummary(j)+'</b>'+(j.updated?' <span style="opacity:.7">(set '+new Date(j.updated*1000).toLocaleString()+')</span>':' <span style="opacity:.7">(default preset)</span>');
     document.getElementById('j-type').value=j.type||'drug_screen';
     document.getElementById('j-watch').value=j.watch_gene||'';
@@ -517,7 +518,7 @@ async function sendJob(){
       drugs:(type==='knockdown'?[]:(type==='single_drug'?drugs.slice(0,1):drugs)),
       knockdown_gene:(type==='knockdown'?geneVal:document.getElementById('j-kd').value.trim().toUpperCase()),
       cells:document.getElementById('j-cells').value.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x))};
-    const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
+    const r=await fetch(API+'/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
     const d=await r.json();
     msg.innerHTML='<b>✅ Job sent.</b> '+jobSummary(d.job)+'<br>Now open the Colab worker notebook and press Run all — it will pick this job up by itself.';
     window._jobDone=false;loadJob();updateJobStatus();
@@ -528,8 +529,8 @@ async function manualRefresh(){await updateJobStatus();await fetchResults()}
 async function updateJobStatus(){
   const st=document.getElementById('job-status'),fill=document.getElementById('job-progress-fill');
   try{
-    const rj=await fetch('/api/job');const job=await rj.json();
-    const rr=await fetch('/api/results');const dd=await rr.json();const all=dd.results||[];
+    const rj=await fetch(API+'/api/job');const job=await rj.json();
+    const rr=await fetch(API+'/api/results');const dd=await rr.json();const all=dd.results||[];
     const expected=job.type==='knockdown'?1:Math.max(1,(job.drugs||[]).length);
     const upd=job.updated||0;
     const received=upd>0?all.filter(e=>(e.received||0)>upd).length:all.length;
@@ -548,9 +549,9 @@ async function askKill(){
   const m=document.getElementById('kill-modal');m.style.display='flex';
   const st=document.getElementById('kill-state');st.textContent='Reading the current run…';
   try{
-    const ks=await (await fetch('/api/killswitch')).json();
-    const rr=await (await fetch('/api/results')).json();
-    const jj=await (await fetch('/api/job')).json();
+    const ks=await (await fetch(API+'/api/killswitch')).json();
+    const rr=await (await fetch(API+'/api/results')).json();
+    const jj=await (await fetch(API+'/api/job')).json();
     st.textContent='Current run: job = '+(jj.type||'—')+' / '+(jj.watch_gene||jj.knockdown_gene||'no gene')+' · results in inbox = '+((rr.results||[]).length)+' · protected runs already archived = '+(ks.protected_runs||0)+(ks.killed?' · ⚠️ kill switch is currently ON':'');
   }catch(e){st.textContent='Could not read the server state — killing still works.'}
 }
@@ -563,7 +564,7 @@ async function doKill(mode){
   window._runDead=true;
   if(window._incIv){clearInterval(window._incIv);window._incIv=null}
   try{
-    const r=await fetch('/api/kill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:mode})});
+    const r=await fetch(API+'/api/kill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:mode})});
     const d=await r.json();
     if(mode!=='save'){
       s1.innerHTML='Awaiting specimen. Use NEXT STAGE to run and proceed — identification runs when you leave this stage.';
@@ -601,7 +602,7 @@ async function suggestWeapons(){
   out.textContent='Asking DGIdb + ChEMBL for '+gene+'…';
   const partners=((window._spec&&window._spec.network)||[]).map(function(x){return x.gene}).slice(0,3).join(',');
   try{
-    const r=await fetch('/api/suggest?gene='+encodeURIComponent(gene)+'&goal='+window._goal+'&partners='+encodeURIComponent(partners));
+    const r=await fetch(API+'/api/suggest?gene='+encodeURIComponent(gene)+'&goal='+window._goal+'&partners='+encodeURIComponent(partners));
     const d=await r.json();window._suggest=d;renderSuggest(d);
   }catch(e){out.textContent='Databases unreachable from here — try again, or use the knockdown bench below.'}
 }
@@ -666,7 +667,7 @@ async function sendPicks(){
     if(so)so.innerHTML='<b>⚠ No dead end — two ways forward:</b><br>① The <b>knockdown bench</b> below tests the gene itself (CRISPR — no molecule needed).<br>② Or go back and pick a suggestion badged <b>▶ RUNNABLE</b>.'+so.innerHTML;
     return}
   const job={type:'drug_screen',watch_gene:(window._geneNow||'').toUpperCase(),drugs:drugs,knockdown_gene:'',cells:[0,1,2]};
-  const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
+  const r=await fetch(API+'/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
   const d=await r.json();
   if(d.status==='job_set'){window._jobDone=false;window._picksSent=true;renderPicks();toast('📤 Picks sent — Stage 6 now holds a '+drugs.length+'-drug job'+(skipped.length?(' · skipped (not small molecules): '+skipped.join(', ')):'')+'. Run the Colab worker from Stage 6.');renderPicks()}
   else toast('Server did not accept the job.');
@@ -676,7 +677,7 @@ async function sendKnockdown(which){
   const target=which==='own'?own:(document.getElementById('kd-partner').value||'');
   if(!target){toast('No gene to knock down — run Stage 1 first.');return}
   const job={type:'knockdown',watch_gene:target,drugs:[],knockdown_gene:target,cells:[0,1,2]};
-  const r=await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
+  const r=await fetch(API+'/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(job)});
   const d=await r.json();
   if(d.status==='job_set'){window._jobDone=false;window._kdPick=target;renderPicks();toast('🧬 Knockdown job sent — Stage 6 will rehearse removing '+target+'. Run the Colab worker from Stage 6.')}
   else toast('Server did not accept the job.');
@@ -690,7 +691,7 @@ async function exportPack(fmt){
     const g=(window._geneNow||'').toUpperCase();
     const parts=[...document.querySelectorAll('.packpart:checked')].map(function(x){return x.value}).join(',');
     if(!parts){toast('Tick at least one part first.');return}
-    const url='/api/paperpack'+(fmt==='pdf'?'.pdf':'')+'?gene='+encodeURIComponent(g)+'&parts='+encodeURIComponent(parts);
+    const url=API+'/api/paperpack'+(fmt==='pdf'?'.pdf':'')+'?gene='+encodeURIComponent(g)+'&parts='+encodeURIComponent(parts);
     const r=await fetch(url);
     if(!r.ok){toast('Paper pack failed — is the backend deployed?');return}
     const blob=await r.blob();
@@ -709,12 +710,12 @@ async function saveSession(){
       screens:{s1:s1.innerHTML,s2:s2.innerHTML,s3:s3.innerHTML,s4:s4.innerHTML},
       report:{weapon:g('r-weapon'),picks:window._picks,picksSent:!!window._picksSent,kd:window._kdPick,goal:window._goal,q:g('r-q'),spec:g('r-spec'),s1:g('r-s1'),s2:g('r-s2'),s3:g('r-s3'),s4:g('r-s4')}};
     if(!payload.gene)return;
-    await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    await fetch(API+'/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   }catch(e){}
 }
 async function restoreSession(){
   try{
-    const r=await fetch('/api/session');if(!r.ok)return;const d=await r.json();
+    const r=await fetch(API+'/api/session');if(!r.ok)return;const d=await r.json();
     if(!d||!d.gene)return;
     document.getElementById('uid').value=d.uid||d.gene;
     if(d.question)document.getElementById('qtext').value=d.question;
@@ -732,9 +733,9 @@ function showHome(){
   refreshHome();
 }
 function enterLab(n){document.body.classList.remove('on-home');go(n)}
-async function reopenAndEnter(i){await openTube(i);enterLab(0)}
+async function reopenAndEnter(i){try{await openTube(i)}catch(e){toast('Reopen failed: '+e.message)}enterLab(0)}
 async function newExperiment(){
-  try{await fetch('/api/kill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'save'})})}catch(e){}
+  try{await fetch(API+'/api/kill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'save'})})}catch(e){}
   await doKill('delete');
   toast('➕ New experiment started — the previous run is in your experiment history.');
   enterLab(0);
@@ -742,9 +743,9 @@ async function newExperiment(){
 async function refreshHome(){
   const st=document.getElementById('home-status');
   try{
-    const sess=await (await fetch('/api/session')).json();
-    const job=await (await fetch('/api/job')).json();
-    const res=await (await fetch('/api/results')).json();
+    const sess=await (await fetch(API+'/api/session')).json();
+    const job=await (await fetch(API+'/api/job')).json();
+    const res=await (await fetch(API+'/api/results')).json();
     const n=(res.results||[]).length;
     const act=document.getElementById('home-actions');
     if(sess&&sess.gene){
@@ -757,7 +758,7 @@ async function refreshHome(){
   }catch(e){st.textContent='Bench state unavailable offline (the full lab runs on the Cloud Run site).';const act2=document.getElementById('home-actions');if(act2)act2.innerHTML='<button class="s5btn" onclick="enterLab(0)">➕ CREATE NEW EXPERIMENT</button>'}
   const fr=document.getElementById('home-fridge');
   try{
-    const arch=(await (await fetch('/api/archive')).json()).archive||[];
+    const arch=(await (await fetch(API+'/api/archive')).json()).archive||[];
     fr.innerHTML=arch.length?arch.map(function(e,i){
       const g=((e.session||{}).gene)||((e.job||{}).watch_gene)||'run';
       const when=new Date((e.saved_at||0)*1000).toLocaleString();
@@ -766,7 +767,7 @@ async function refreshHome(){
   }catch(e){fr.textContent='Fridge unavailable offline.'}
   const pj=document.getElementById('home-projects');
   try{
-    const projects=await (await fetch('/api/projects')).json();
+    const projects=await (await fetch(API+'/api/projects')).json();
     pj.innerHTML=(projects||[]).map(function(pr){
       return '<div style="margin:6px 0"><b>'+pr.id+' · '+pr.gene+'</b> <span style="opacity:.7">('+(pr.status||'')+')</span><br><span style="opacity:.9">'+pr.title+'</span></div>';
     }).join('')||'No projects on file.';
@@ -779,7 +780,7 @@ async function fetchResults(){
   const box=document.getElementById('cg-results');
   box.innerHTML='Fetching from the lab server…';
   try{
-    const r=await fetch('/api/results'); const d=await r.json();
+    const r=await fetch(API+'/api/results'); const d=await r.json();
     if(!d.results||!d.results.length){box.innerHTML='No CellGemma results received yet — run the Colab notebook and its send cell first.';return}
     const e=d.results[0], x=e.result||{};
     const when=new Date(e.received*1000).toLocaleString();
@@ -787,7 +788,7 @@ async function fetchResults(){
     const dn=(x.top_down||[]).map(g=>typeof g==='string'?g:(g.gene+' ('+(g.lfc>=0?'+':'')+g.lfc+')')).join(', ');
     window._cg={x:x,when:when,up:up,dn:dn};
     const lines=d.results.map(en=>{const y=en.result||{};return new Date(en.received*1000).toLocaleString()+' — '+(y.perturbation||'—')+' · '+(y.verdict||'—')});
-    box.innerHTML='<b>Latest CellGemma result — auto-fetched</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+' · Cell line: '+(x.cell_line||'—')+'<br><b>Verdict: '+(x.verdict||'—')+'</b><br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—')+'<br><img src="/api/chart/result/0.svg" alt="Top movers chart" style="max-width:100%;margin-top:8px;border-radius:10px">'+(d.results.length>1?'<br><b>SCREEN SUMMARY</b><br><img src="/api/chart/screen.svg" alt="Screen summary chart" style="max-width:100%;margin-top:4px;border-radius:10px">':'')+'<br><br><b>ALL RESULTS ('+d.results.length+')</b><br>'+lines.join('<br>');
+    box.innerHTML='<b>Latest CellGemma result — auto-fetched</b> ('+when+')<br>Perturbation: '+(x.perturbation||'—')+' · Dataset: '+(x.dataset||'—')+' · Cell line: '+(x.cell_line||'—')+'<br><b>Verdict: '+(x.verdict||'—')+'</b><br>⬆ UP: '+(up||'—')+'<br>⬇ DOWN: '+(dn||'—')+'<br><img src="'+API+'/api/chart/result/0.svg" alt="Top movers chart" style="max-width:100%;margin-top:8px;border-radius:10px">'+(d.results.length>1?'<br><b>SCREEN SUMMARY</b><br><img src="'+API+'/api/chart/screen.svg" alt="Screen summary chart" style="max-width:100%;margin-top:4px;border-radius:10px">':'')+'<br><br><b>ALL RESULTS ('+d.results.length+')</b><br>'+lines.join('<br>');
     const cell=document.getElementById('r-s5'); if(cell){cell.style.whiteSpace='pre-line';cell.textContent='CellGemma result received '+when+': '+(x.perturbation||'')+' · Cell line: '+(x.cell_line||'—')+' · Verdict: '+(x.verdict||'—')+' — UP: '+(up||'—')+' · DOWN: '+(dn||'—')+'\n\nALL RESULTS ('+d.results.length+'):\n'+lines.join('\n')}
     buildConclusion();
   }catch(err){box.innerHTML='Could not reach /api/results — this works on the Cloud Run site (the GitHub Pages mirror has no server).'}
